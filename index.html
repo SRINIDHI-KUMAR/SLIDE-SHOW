@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full overflow-hidden">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mondelez South Region – 3-Split Warehouse Operations Command Center</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            mondelez: {
+              50: '#f0f5ff',
+              100: '#e5edff',
+              600: '#3730a3',
+              800: '#1e1b4b',
+              900: '#0f172a'
+            },
+            cadbury: {
+              500: '#4d148c',
+              600: '#3e1070',
+              700: '#2f0c54'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap');
+    
+    * {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      box-sizing: border-box;
+    }
+    
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    html, body {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.98);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.05);
+    }
+
+    /* Exact screenshot table styling */
+    .util-header-purple {
+      background-color: #551a8b;
+      color: #ffffff;
+    }
+
+    .util-sub-purple {
+      background-color: #3b0764;
+      color: #ffffff;
+    }
+
+    .util-red {
+      background-color: #f87171 !important;
+      color: #111827 !important;
+      font-weight: 700;
+    }
+
+    .util-yellow {
+      background-color: #fde047 !important;
+      color: #111827 !important;
+      font-weight: 700;
+    }
+
+    .util-orange {
+      background-color: #fb923c !important;
+      color: #111827 !important;
+      font-weight: 700;
+    }
+
+    .util-green {
+      background-color: #86efac !important;
+      color: #111827 !important;
+      font-weight: 700;
+    }
+
+    /* Smooth slide fade animation */
+    .stage-fade-enter {
+      animation: stageFade 0.25s ease-in-out forwards;
+    }
+    @keyframes stageFade {
+      from { opacity: 0.7; transform: scale(0.995); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen w-screen overflow-hidden flex flex-col select-none">
+
+  <!-- ========================================================================= -->
+  <!-- 1. TOP HEADER & SLIDESHOW STATUS (FIXED 50px) -->
+  <!-- ========================================================================= -->
+  <header class="h-[50px] bg-white border-b border-slate-200 px-3 flex items-center justify-between flex-shrink-0 z-30 shadow-xs">
+    
+    <!-- Left: Brand & Title -->
+    <div class="flex items-center gap-2">
+      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-800 to-purple-800 flex items-center justify-center text-white font-bold shadow-xs">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-extrabold text-xs sm:text-sm tracking-tight text-slate-900">
+            MONDELEZ SOUTH REGION — WAREHOUSE DASHBOARD
+          </h1>
+          <span class="text-[8px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+            M11 LIVE DATA
+          </span>
+          <span class="text-[8px] font-bold px-1.5 py-0.2 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+            6 CATEGORIES CONFIGURED
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Stage Indicator Badge -->
+    <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-lg">
+      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+      <span class="text-xs font-bold text-slate-800" id="current-stage-title">South Region Consolidated Overview</span>
+      <span class="text-[10px] text-slate-400">|</span>
+      <span class="text-[10px] font-mono text-indigo-700 font-bold" id="current-stage-code">REGIONAL SUMMARY</span>
+    </div>
+
+    <!-- Right Controls: Timer, Play/Pause, Speed, Manual Nav, Fullscreen -->
+    <div class="flex items-center gap-1.5">
+      
+      <!-- Timer Progress Ring -->
+      <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded text-xs">
+        <div class="relative w-4 h-4 flex items-center justify-center">
+          <svg class="w-4 h-4 -rotate-90">
+            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" class="text-slate-200" fill="none"/>
+            <circle id="timer-circle" cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" class="text-indigo-600 transition-all duration-100" stroke-dasharray="37.7" stroke-dashoffset="0" fill="none" stroke-linecap="round"/>
+          </svg>
+          <span id="timer-seconds" class="absolute text-[8px] font-mono font-bold text-indigo-700">9</span>
+        </div>
+        <span class="text-slate-500 text-[10px] font-medium hidden sm:inline">Next</span>
+      </div>
+
+      <!-- Play / Pause -->
+      <button id="btn-toggle-play" onclick="togglePlayPause()" class="px-2 py-0.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-bold flex items-center gap-1 shadow-xs transition active:scale-95">
+        <i id="play-icon" data-lucide="pause" class="w-3 h-3"></i>
+        <span id="play-text" class="hidden sm:inline">Pause</span>
+      </button>
+
+      <!-- Previous / Next -->
+      <div class="flex items-center bg-white border border-slate-200 rounded p-0.5 shadow-xs">
+        <button onclick="navigateStep(-1)" title="Previous (&larr;)" class="p-1 hover:bg-slate-100 rounded text-slate-600">
+          <i data-lucide="chevron-left" class="w-3 h-3"></i>
+        </button>
+        <button onclick="navigateStep(1)" title="Next (&rarr;)" class="p-1 hover:bg-slate-100 rounded text-slate-600">
+          <i data-lucide="chevron-right" class="w-3 h-3"></i>
+        </button>
+      </div>
+
+      <!-- Speed -->
+      <select id="speed-select" onchange="changeSpeed(this.value)" class="bg-white text-slate-700 border border-slate-200 text-xs rounded px-1.5 py-0.5 focus:outline-none cursor-pointer">
+        <option value="6000">6s</option>
+        <option value="9000" selected>9s</option>
+        <option value="15000">15s</option>
+        <option value="25000">25s</option>
+      </select>
+
+      <!-- Fullscreen -->
+      <button onclick="toggleFullScreen()" title="Toggle Fullscreen" class="p-1 bg-white hover:bg-slate-100 border border-slate-200 rounded text-slate-600 transition">
+        <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
+      </button>
+
+    </div>
+
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- 2. QUICK JUMP NAV PILLS (FIXED 34px) -->
+  <!-- ========================================================================= -->
+  <nav class="h-[34px] bg-slate-50 border-b border-slate-200 px-3 flex items-center justify-between gap-2 flex-shrink-0 text-xs">
+    <div class="flex items-center gap-1 overflow-x-auto py-0.5">
+      <button id="pill-depot-all" onclick="jumpToStage(-1)" class="px-2 py-0.5 rounded text-[11px] font-bold border border-indigo-400 bg-indigo-600 text-white transition flex items-center gap-1 shadow-xs">
+        <i data-lucide="layout-grid" class="w-3 h-3"></i>
+        <span>South Region Overall</span>
+      </button>
+
+      <span class="text-slate-300 mx-1">|</span>
+
+      <div id="depot-nav-pills" class="flex items-center gap-1">
+        <!-- 7 Core Depots Pills populated dynamically -->
+      </div>
+
+      <span class="text-slate-300 mx-1">|</span>
+
+      <div id="ext-nav-pills" class="flex items-center gap-1">
+        <!-- 2 External WH Pills populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Right Real-Time Clock & Telemetry Summary -->
+    <div class="hidden lg:flex items-center gap-2.5 text-[10px] text-slate-500 font-medium">
+      <span>REF: <b class="text-purple-800 font-mono" id="top-ref-tons">2,930 T</b></span>
+      <span>•</span>
+      <span>DRY: <b class="text-indigo-800 font-mono" id="top-dry-tons">1,645 T</b></span>
+      <span>•</span>
+      <span>SIT: <b class="text-amber-700 font-mono" id="top-sit-tons">368 T</b></span>
+      <span>•</span>
+      <span class="font-mono text-indigo-700 font-semibold" id="live-clock">12:00:00 PM</span>
+    </div>
+  </nav>
+
+  <!-- ========================================================================= -->
+  <!-- 3. MAIN WORKSPACE: EXACT 3-SPLIT SCREEN (NON-SCROLLABLE) -->
+  <!-- ========================================================================= -->
+  <main class="flex-1 min-h-0 p-2 flex flex-col overflow-hidden">
+    
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-2 h-full overflow-hidden stage-fade-enter" id="main-tri-split-grid">
+      
+      <!-- ===================================================================== -->
+      <!-- COLUMN 1: STOCK DETAILS (M11 DATA + SCREENSHOT UTILIZATION TABLE) -->
+      <!-- ===================================================================== -->
+      <section class="glass-card rounded-xl p-2.5 flex flex-col justify-between overflow-hidden border-t-4 border-t-purple-700 shadow-sm h-full">
+        
+        <!-- Column Header -->
+        <div class="flex items-center justify-between pb-1 border-b border-slate-100 flex-shrink-0">
+          <div class="flex items-center gap-1.5">
+            <div class="w-6 h-6 rounded-md bg-purple-100 text-purple-800 flex items-center justify-center font-bold">
+              <i data-lucide="boxes" class="w-3.5 h-3.5"></i>
+            </div>
+            <div>
+              <h2 class="text-xs font-extrabold text-slate-900 tracking-tight flex items-center gap-1">
+                1. STOCK DETAILS
+                <span class="text-[8px] px-1 py-0.2 rounded bg-purple-50 text-purple-700 border border-purple-200 font-mono font-bold">M11</span>
+              </h2>
+              <p class="text-[9px] text-slate-500" id="stock-scope-label">Current & SIT Inventory from M11 Tracker</p>
+            </div>
+          </div>
+          <span class="text-[9px] font-mono font-bold text-purple-800 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200" id="stock-total-tonnage-pill">
+            4,575.5 T Total
+          </span>
+        </div>
+
+        <!-- Metric 1: Current Inventory (Tons & Cases) Card -->
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 flex-shrink-0 my-0.5">
+          <div class="flex items-center justify-between text-[9px] font-bold text-slate-600 uppercase mb-0.5">
+            <span class="flex items-center gap-1 text-indigo-900">
+              <i data-lucide="package-check" class="w-3 h-3 text-indigo-600"></i> Current Inventory
+            </span>
+            <span class="text-slate-400 font-normal">Physical Stock on Hand</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <div class="bg-white p-1.5 rounded border border-slate-200">
+              <span class="text-[9px] text-slate-500 font-semibold block">Current Inventory (In Tons)</span>
+              <div class="text-sm font-black text-slate-900 font-mono" id="curr-inv-tons-total">4,575.5 T</div>
+              <div class="flex items-center justify-between text-[9px] text-slate-600 mt-0.5">
+                <span>REF: <b class="text-purple-700 font-mono" id="curr-inv-tons-ref">2,930.3</b></span>
+                <span>DRY: <b class="text-indigo-700 font-mono" id="curr-inv-tons-dry">1,645.2</b></span>
+              </div>
+            </div>
+            <div class="bg-white p-1.5 rounded border border-slate-200">
+              <span class="text-[9px] text-slate-500 font-semibold block">Current Inventory (In Case)</span>
+              <div class="text-sm font-black text-slate-900 font-mono" id="curr-inv-cases-total">584,066</div>
+              <div class="flex items-center justify-between text-[9px] text-slate-600 mt-0.5">
+                <span>REF: <b class="text-purple-700 font-mono" id="curr-inv-cases-ref">332,888</b></span>
+                <span>DRY: <b class="text-indigo-700 font-mono" id="curr-inv-cases-dry">251,178</b></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric 2: SIT Inventory (Tons & Cases) Card -->
+        <div class="bg-amber-50/50 border border-amber-200 rounded-lg p-1.5 flex-shrink-0 mb-0.5">
+          <div class="flex items-center justify-between text-[9px] font-bold text-amber-900 uppercase mb-0.5">
+            <span class="flex items-center gap-1">
+              <i data-lucide="truck" class="w-3 h-3 text-amber-600"></i> SIT Inventory (Stock-In-Transit)
+            </span>
+            <span class="text-amber-700 font-mono font-bold" id="sit-total-pill">367.7 Tons In-Transit</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <div class="bg-white/90 p-1.5 rounded border border-amber-200">
+              <span class="text-[8px] text-slate-500 block">SIT Inventory (In Tons)</span>
+              <div class="text-xs font-black text-amber-900 font-mono" id="sit-inv-tons-total">367.7 T</div>
+              <div class="flex items-center justify-between text-[8px] text-slate-600">
+                <span>REF: <b class="text-amber-800 font-mono" id="sit-inv-tons-ref">240.0 T</b></span>
+                <span>DRY: <b class="text-amber-800 font-mono" id="sit-inv-tons-dry">127.7 T</b></span>
+              </div>
+            </div>
+            <div class="bg-white/90 p-1.5 rounded border border-amber-200">
+              <span class="text-[8px] text-slate-500 block">SIT Inventory (In Case)</span>
+              <div class="text-xs font-black text-amber-900 font-mono" id="sit-inv-cases-total">46,890</div>
+              <div class="flex items-center justify-between text-[8px] text-slate-600">
+                <span>REF: <b class="text-amber-800 font-mono" id="sit-inv-cases-ref">30,600</b></span>
+                <span>DRY: <b class="text-amber-800 font-mono" id="sit-inv-cases-dry">16,290</b></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric 3: SPACE UTILIZED / CURRENT UTILIZATION % (SCREENSHOT EXACT TABLE) -->
+        <div class="flex-1 min-h-0 flex flex-col justify-start overflow-hidden">
+          
+          <!-- In Overall Mode: 9-row Table matching Screenshot -->
+          <div id="stock-space-overall-container" class="h-full flex flex-col overflow-hidden">
+            <div class="text-center font-bold text-[10px] py-0.5 util-header-purple rounded-t border-b border-purple-900 tracking-wider uppercase flex-shrink-0">
+              Current Utilization %
+            </div>
+            <div class="grid grid-cols-4 text-center font-bold text-[9px] py-0.5 util-sub-purple flex-shrink-0 uppercase font-mono">
+              <div class="text-left pl-2">Depot</div>
+              <div>REF</div>
+              <div>DRY</div>
+              <div>Total</div>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto divide-y divide-slate-200 text-xs font-mono" id="screenshot-utilization-table-body">
+              <!-- 9 rows populated dynamically with the exact colors from user screenshot -->
+            </div>
+          </div>
+
+          <!-- In Individual Depot Mode: Focus Card for This Specific Depot's Space Utilization -->
+          <div id="stock-space-depot-container" class="hidden h-full flex flex-col justify-between bg-slate-50 border border-slate-200 p-2 rounded-lg overflow-hidden">
+            <div class="flex-shrink-0">
+              <div class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1 flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <span class="cursor-pointer hover:text-indigo-700 transition" onclick="jumpToStage(-1)" title="Click to return to 9-depot table">Space Utilized — This Facility</span>
+                  <span class="text-[9px] font-mono text-purple-700 font-bold bg-purple-50 px-1 py-0.2 rounded border border-purple-200" id="depot-type-badge">Combined WH</span>
+                </div>
+                <!-- PROMINENT GO BACK BUTTON TO RETURN TO ALL DEPOTS TABLE -->
+                <button 
+                  type="button" 
+                  onclick="jumpToStage(-1)" 
+                  class="text-[10px] font-bold text-indigo-700 hover:text-white bg-indigo-50 hover:bg-indigo-600 border border-indigo-300 px-2 py-0.5 rounded transition flex items-center gap-1 shadow-2xs cursor-pointer select-none"
+                  title="Return to South Region 9-Depot Utilization Table (Shortcut: Key 0 or O)"
+                >
+                  <i data-lucide="arrow-left" class="w-3 h-3"></i>
+                  <span>← Back to Table</span>
+                </button>
+              </div>
+
+              <!-- 3 Interactive % Cards with Clickable Filter -->
+              <div class="grid grid-cols-3 gap-1.5 text-center">
+                <div 
+                  class="p-1.5 rounded border border-slate-300 cursor-pointer transition hover:scale-[1.02] shadow-2xs select-none" 
+                  id="depot-util-ref-box"
+                  onclick="toggleSpaceCategoryFilter('REF')"
+                  title="Click to filter REF space category contribution"
+                >
+                  <span class="text-[9px] font-bold uppercase block text-slate-600">REF Util %</span>
+                  <div class="text-lg font-black font-mono my-0.5" id="depot-util-ref-val">103%</div>
+                  <span class="text-[8px] font-semibold" id="depot-util-ref-tag">Critical Pressure</span>
+                </div>
+
+                <div 
+                  class="p-1.5 rounded border border-slate-300 cursor-pointer transition hover:scale-[1.02] shadow-2xs select-none" 
+                  id="depot-util-dry-box"
+                  onclick="toggleSpaceCategoryFilter('DRY')"
+                  title="Click to filter DRY space category contribution"
+                >
+                  <span class="text-[9px] font-bold uppercase block text-slate-600">DRY Util %</span>
+                  <div class="text-lg font-black font-mono my-0.5" id="depot-util-dry-val">50%</div>
+                  <span class="text-[8px] font-semibold" id="depot-util-dry-tag">Normal Space</span>
+                </div>
+
+                <div 
+                  class="p-1.5 rounded border border-slate-300 cursor-pointer transition hover:scale-[1.02] shadow-2xs select-none" 
+                  id="depot-util-tot-box"
+                  onclick="toggleSpaceCategoryFilter('ALL')"
+                  title="Click to view All categories space contribution"
+                >
+                  <span class="text-[9px] font-bold uppercase block text-slate-600">Total Util %</span>
+                  <div class="text-lg font-black font-mono my-0.5" id="depot-util-tot-val">76%</div>
+                  <span class="text-[8px] font-semibold" id="depot-util-tot-tag">High Util</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- DYNAMIC CATEGORY SPACE CONTRIBUTION BREAKDOWN (AS PER CHANGE) -->
+            <div class="my-1 flex-1 min-h-0 flex flex-col bg-white rounded border border-slate-200 overflow-hidden shadow-2xs">
+              <div class="bg-slate-100/90 px-2 py-0.5 flex items-center justify-between text-[9px] font-bold text-slate-700 border-b border-slate-200 flex-shrink-0">
+                <span class="flex items-center gap-1">
+                  <i data-lucide="layers" class="w-3 h-3 text-purple-700"></i>
+                  <span>Space Category Contribution:</span>
+                </span>
+                <span class="text-[8px] font-mono px-1.5 py-0.2 rounded font-bold bg-purple-100 text-purple-900 border border-purple-200" id="space-cat-filter-label">
+                  ALL (REF + DRY)
+                </span>
+              </div>
+              <div class="flex-1 overflow-y-auto divide-y divide-slate-100 text-[10px] font-mono p-0.5" id="depot-space-category-list">
+                <!-- Dynamically populated category rows as per change -->
+              </div>
+            </div>
+
+            <div class="pt-1 border-t border-slate-200 text-[9px] text-slate-500 flex items-center justify-between flex-shrink-0">
+              <span>Combined Current + SIT Pressure:</span>
+              <b class="text-purple-800 font-mono font-bold text-xs" id="depot-comb-util-val">83.1%</b>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- COLUMN 2: SALES DETAILS (AMOUNT SALED + 6 CATEGORIES CONTRIBUTION) -->
+      <!-- ===================================================================== -->
+      <section class="glass-card rounded-xl p-2.5 flex flex-col justify-between overflow-hidden border-t-4 border-t-emerald-600 shadow-sm h-full">
+        
+        <!-- Column Header -->
+        <div class="flex items-center justify-between pb-1 border-b border-slate-100 flex-shrink-0">
+          <div class="flex items-center gap-1.5">
+            <div class="w-6 h-6 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
+              <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+            </div>
+            <div>
+              <h2 class="text-xs font-extrabold text-slate-900 tracking-tight flex items-center gap-1">
+                2. SALES DETAILS
+                <span class="text-[8px] px-1 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono font-bold">DAILY</span>
+              </h2>
+              <p class="text-[9px] text-slate-500" id="sales-scope-label">Amount Saled & 6 Categories Breakdown</p>
+            </div>
+          </div>
+          <span class="text-[9px] font-mono font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200" id="sales-kpi-badge">
+            ₹2.84 Cr Saled
+          </span>
+        </div>
+
+        <!-- Metric 1: How Much Amount Saled & Volume -->
+        <div class="bg-emerald-50/50 border border-emerald-200 rounded-lg p-2 flex-shrink-0 my-0.5">
+          <div class="flex items-center justify-between text-[9px] font-bold text-emerald-900 uppercase mb-0.5">
+            <span class="flex items-center gap-1">
+              <i data-lucide="indian-rupee" class="w-3 h-3 text-emerald-600"></i> Total Amount Saled Today
+            </span>
+            <span class="text-emerald-700 font-mono font-bold" id="sales-target-achieved-pct">97.9% Target Achieved</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <div class="bg-white p-1.5 rounded border border-emerald-200">
+              <span class="text-[9px] text-slate-500 font-semibold block">Total Sales Amount (INR)</span>
+              <div class="text-base font-black text-emerald-700 font-mono" id="sales-amount-total">₹2.84 Cr</div>
+              <div class="text-[9px] text-slate-500 mt-0.5">
+                Target: <span class="font-mono text-slate-700" id="sales-target-total">₹2.90 Cr</span>
+              </div>
+            </div>
+            <div class="bg-white p-1.5 rounded border border-emerald-200">
+              <span class="text-[9px] text-slate-500 font-semibold block">Sales Volume (Cases)</span>
+              <div class="text-base font-black text-slate-900 font-mono" id="sales-cases-total">74,200</div>
+              <div class="text-[9px] text-slate-500 mt-0.5">
+                Invoiced: <span class="font-mono text-emerald-700 font-bold">1,820 Tons</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric 2: Category-wise Which Contributed (ALL 6 EXACT CATEGORIES) -->
+        <div class="flex-1 min-h-0 flex flex-col justify-start overflow-hidden my-0.5">
+          <div class="text-[10px] font-bold text-slate-800 uppercase tracking-wider mb-0.5 flex items-center justify-between flex-shrink-0">
+            <span class="flex items-center gap-1">
+              <i data-lucide="pie-chart" class="w-3 h-3 text-emerald-600"></i> 6 Categories Sales Contribution
+            </span>
+            <span class="text-[8px] text-slate-400 font-normal">Amount & Share %</span>
+          </div>
+
+          <div class="border border-slate-200 rounded-lg overflow-hidden flex-1 flex flex-col bg-white">
+            <div class="grid grid-cols-12 bg-slate-50 text-[9px] font-bold text-slate-600 py-0.5 px-2 border-b border-slate-200 uppercase font-mono flex-shrink-0">
+              <div class="col-span-5">Category</div>
+              <div class="col-span-3 text-right">Amount (₹)</div>
+              <div class="col-span-2 text-right">Cases</div>
+              <div class="col-span-2 text-right">Share</div>
+            </div>
+            <div class="divide-y divide-slate-100 flex-1 overflow-y-auto text-[10px] font-mono" id="sales-category-table-body">
+              <!-- 6 Categories populated dynamically: Base Choc, BISCUITS, CANDY, ALL DRINKS, Powder Beverage, MASS CHOC -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric 3: Top Brand Sales Contribution Mini Strip -->
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-1.5 flex-shrink-0">
+          <div class="text-[9px] font-bold text-slate-600 uppercase mb-0.5 flex items-center justify-between">
+            <span>Power Brand Demand</span>
+            <span class="text-slate-400">Day Driver</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1 text-[10px] font-mono" id="sales-brand-highlights-grid">
+            <!-- Dynamically populated brand badges -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- COLUMN 3: DISPATCH DETAILS (DISPATCHES MADE SO FAR + 6 CATEGORIES) -->
+      <!-- ===================================================================== -->
+      <section class="glass-card rounded-xl p-2.5 flex flex-col justify-between overflow-hidden border-t-4 border-t-sky-600 shadow-sm h-full">
+        
+        <!-- Column Header -->
+        <div class="flex items-center justify-between pb-1 border-b border-slate-100 flex-shrink-0">
+          <div class="flex items-center gap-1.5">
+            <div class="w-6 h-6 rounded-md bg-sky-100 text-sky-800 flex items-center justify-center font-bold">
+              <i data-lucide="truck" class="w-3.5 h-3.5"></i>
+            </div>
+            <div>
+              <h2 class="text-xs font-extrabold text-slate-900 tracking-tight flex items-center gap-1">
+                3. DISPATCH DETAILS
+                <span class="text-[8px] px-1 py-0.2 rounded bg-sky-50 text-sky-700 border border-sky-200 font-mono font-bold">LIVE</span>
+              </h2>
+              <p class="text-[9px] text-slate-500" id="dispatch-scope-label">Dispatches Made So Far Across Categories</p>
+            </div>
+          </div>
+          <span class="text-[9px] font-mono font-bold text-sky-800 bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200" id="dispatch-otd-badge">
+            98.8% OTD
+          </span>
+        </div>
+
+        <!-- Metric 1: How Many Dispatches We Made So Far -->
+        <div class="bg-sky-50/50 border border-sky-200 rounded-lg p-2 flex-shrink-0 my-0.5">
+          <div class="flex items-center justify-between text-[9px] font-bold text-sky-900 uppercase mb-0.5">
+            <span class="flex items-center gap-1">
+              <i data-lucide="check-circle" class="w-3 h-3 text-sky-600"></i> Dispatches Made So Far
+            </span>
+            <span class="text-emerald-700 font-mono font-bold" id="dispatch-fulfillment-rate">99.1% Fulfillment Rate</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <div class="bg-white p-1.5 rounded border border-sky-200">
+              <span class="text-[9px] text-slate-500 font-semibold block">Total Trips / Vehicles</span>
+              <div class="text-sm font-black text-sky-700 font-mono" id="dispatch-trips-count">142 Trucks</div>
+              <div class="text-[9px] text-slate-500 mt-0.5">
+                Reefer: <b class="text-purple-700 font-mono" id="dispatch-ref-trucks">48</b> | Dry: <b class="text-slate-800 font-mono" id="dispatch-dry-trucks">94</b>
+              </div>
+            </div>
+            <div class="bg-white p-1.5 rounded border border-sky-200">
+              <span class="text-[9px] text-slate-500 font-semibold block">Total Outbound Volume</span>
+              <div class="text-sm font-black text-slate-900 font-mono" id="dispatch-volume-tons">1,820 Tons</div>
+              <div class="text-[9px] text-slate-500 mt-0.5">
+                Total: <span class="font-mono text-sky-700 font-bold" id="dispatch-volume-cases">73,400 Cases</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric 2: Category-wise Dispatch Volume (ALL 6 EXACT CATEGORIES) -->
+        <div class="flex-1 min-h-0 flex flex-col justify-start overflow-hidden my-0.5">
+          <div class="text-[10px] font-bold text-slate-800 uppercase tracking-wider mb-0.5 flex items-center justify-between flex-shrink-0">
+            <span class="flex items-center gap-1">
+              <i data-lucide="boxes" class="w-3 h-3 text-sky-600"></i> 6 Categories Dispatched
+            </span>
+            <span class="text-[8px] text-slate-400 font-normal">Tonnage & Status</span>
+          </div>
+
+          <div class="border border-slate-200 rounded-lg overflow-hidden flex-1 flex flex-col bg-white">
+            <div class="grid grid-cols-12 bg-slate-50 text-[9px] font-bold text-slate-600 py-0.5 px-2 border-b border-slate-200 uppercase font-mono flex-shrink-0">
+              <div class="col-span-5">Category</div>
+              <div class="col-span-3 text-right">Tons</div>
+              <div class="col-span-2 text-right">Cases</div>
+              <div class="col-span-2 text-right">Fill %</div>
+            </div>
+            <div class="divide-y divide-slate-100 flex-1 overflow-y-auto text-[10px] font-mono" id="dispatch-category-table-body">
+              <!-- 6 Categories populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric 3: Bay & Loading Gate Status Mini Strip -->
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-1.5 flex-shrink-0">
+          <div class="text-[9px] font-bold text-slate-600 uppercase mb-0.5 flex items-center justify-between">
+            <span>Dock & Loading Telemetry</span>
+            <span class="text-emerald-700 font-bold font-mono">Active Operations</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1 text-center text-[10px] font-mono">
+            <div class="bg-white p-1 rounded border border-slate-200">
+              <span class="text-[8px] text-slate-400 block">Loading at Bays</span>
+              <b class="text-sky-700 font-bold" id="dispatch-loading-bays">16 Bays</b>
+            </div>
+            <div class="bg-white p-1 rounded border border-slate-200">
+              <span class="text-[8px] text-slate-400 block">Dispatched & Out</span>
+              <b class="text-emerald-700 font-bold" id="dispatch-out-trucks">118 Trucks</b>
+            </div>
+            <div class="bg-white p-1 rounded border border-slate-200">
+              <span class="text-[8px] text-slate-400 block">Pending Orders</span>
+              <b class="text-amber-700 font-bold" id="dispatch-pending-orders">8 Orders</b>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- 4. BOTTOM FOOTER & KEYBOARD SHORTCUTS BAR (FIXED 28px) -->
+  <!-- ========================================================================= -->
+  <footer class="h-[28px] bg-white border-t border-slate-200 px-3 flex items-center justify-between flex-shrink-0 text-[10px] text-slate-500 z-30 shadow-xs">
+    <div class="flex items-center gap-2">
+      <span class="font-bold text-slate-700">Shortcuts:</span>
+      <kbd class="px-1.5 py-0.2 bg-slate-100 border border-slate-300 rounded text-slate-700 font-mono text-[8px]">Space</kbd> Play/Pause
+      <kbd class="px-1.5 py-0.2 bg-slate-100 border border-slate-300 rounded text-slate-700 font-mono text-[8px]">0</kbd> Overall
+      <kbd class="px-1.5 py-0.2 bg-slate-100 border border-slate-300 rounded text-slate-700 font-mono text-[8px]">1-7</kbd> Jump Depots
+      <kbd class="px-1.5 py-0.2 bg-slate-100 border border-slate-300 rounded text-slate-700 font-mono text-[8px]">&larr; / &rarr;</kbd> Prev/Next
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="font-semibold text-indigo-900">Mondelez India Foods</span>
+      <span>•</span>
+      <span>South Region Supply Chain Command Center</span>
+    </div>
+  </footer>
+
+  <!-- ========================================================================= -->
+  <!-- 5. JAVASCRIPT ENGINE (M11 DATA INGESTION + EXACT 6 CATEGORIES) -->
+  <!-- ========================================================================= -->
+  <script>
+    // =========================================================================
+    // A. EXACT 6 CATEGORIES MATCHING USER'S SCREENSHOT
+    // =========================================================================
+    // 1. ALL DRINKS (DRY)
+    // 2. Base Choc (REF)
+    // 3. BISCUITS (DRY)
+    // 4. CANDY (DRY)
+    // 5. MASS CHOC (REF)
+    // 6. Powder Beverage (DRY)
+    const EXACT_CATEGORIES = [
+      { key: "Base Choc", name: "Base Choc", type: "REF", color: "text-purple-700 font-bold", share: 60.5 },
+      { key: "BISCUITS", name: "BISCUITS", type: "DRY", color: "text-amber-700 font-bold", share: 24.0 },
+      { key: "CANDY", name: "CANDY", type: "DRY", color: "text-rose-600 font-bold", share: 5.5 },
+      { key: "ALL DRINKS", name: "ALL DRINKS", type: "DRY", color: "text-sky-700 font-bold", share: 4.5 },
+      { key: "Powder Beverage", name: "Powder Beverage", type: "DRY", color: "text-indigo-700 font-bold", share: 3.5 },
+      { key: "MASS CHOC", name: "MASS CHOC", type: "REF", color: "text-purple-900 font-bold", share: 2.0 }
+    ];
+
+    // Exact Space Utilization Table from User's Screenshot (9 rows)
+    const SCREENSHOT_UTILIZATION_DATA = [
+      { name: "Bangalore New DC", code: "IN7E", ref: 103, dry: 50, total: 76, refCls: "util-red", dryCls: "util-green", totCls: "util-green" },
+      { name: "Chennai", code: "IN7Z", ref: 111, dry: 52, total: 77, refCls: "util-red", dryCls: "util-yellow", totCls: "util-red" },
+      { name: "Cochin", code: "IN8V", ref: 75, dry: 92, total: 84, refCls: "util-green", dryCls: "util-red", totCls: "util-red" },
+      { name: "Coimbatore", code: "IN7C", ref: 53, dry: 45, total: 49, refCls: "util-yellow", dryCls: "util-green", totCls: "util-yellow" },
+      { name: "Hubli", code: "IN8R", ref: 113, dry: 49, total: 75, refCls: "util-red", dryCls: "util-green", totCls: "util-red" },
+      { name: "Hyderabad", code: "IN8Y", ref: 96, dry: 30, total: 55, refCls: "util-red", dryCls: "util-green", totCls: "util-yellow" },
+      { name: "Vijayawada", code: "IN7T", ref: 101, dry: 64, total: 82, refCls: "util-red", dryCls: "util-yellow", totCls: "util-red" },
+      { name: "Ext WH Bengaluru", code: "IN88", ref: 1, dry: 0, total: 1, refCls: "util-green", dryCls: "util-green", totCls: "util-green" },
+      { name: "Ext WH Chennai", code: "IN5S", ref: 0, dry: 0, total: 0, refCls: "util-green", dryCls: "util-green", totCls: "util-green" }
+    ];
+
+    // Depots master dataset with stock data extracted from M11 sheet 'SUMMARY' and 'WH STOCK POSITION'
+    const DEPOTS_DATA = [
+      {
+        id: 1,
+        code: "IN7E",
+        name: "Bangalore New DC",
+        type: "Racked",
+        isExternal: false,
+        // From M11:
+        currTons: { ref: 615.9, dry: 284.4, total: 900.3 },
+        currCases: { ref: 73194, dry: 42546, total: 115741 },
+        sitTons: { ref: 84.7, dry: 34.6, total: 119.3 },
+        sitCases: { ref: 10600, dry: 4330, total: 14930 },
+        currUtil: { ref: 103, dry: 50, total: 76 },
+        combUtil: { ref: 113.5, dry: 55.4, total: 83.1 },
+        // Exact 6 categories stock from M11 WH STOCK POSITION
+        catStock: {
+          "Base Choc": { tons: 604.1, cases: 72825 },
+          "BISCUITS": { tons: 183.9, cases: 32948 },
+          "ALL DRINKS": { tons: 82.9, cases: 7823 },
+          "CANDY": { tons: 13.7, cases: 1408 },
+          "Powder Beverage": { tons: 5.1, cases: 510 },
+          "MASS CHOC": { tons: 2.4, cases: 223 }
+        },
+        // Sales Mock:
+        salesAmountLakhs: 64.2,
+        salesTargetLakhs: 65.0,
+        salesCases: 16800,
+        // Dispatch Mock:
+        dispatchTrips: 28,
+        dispatchRefTrucks: 10,
+        dispatchDryTrucks: 18,
+        dispatchTons: 510,
+        dispatchCases: 16650,
+        fulfillmentRate: 99.4,
+        otd: 99.1
+      },
+      {
+        id: 2,
+        code: "IN7Z",
+        name: "Chennai",
+        type: "Combined",
+        isExternal: false,
+        currTons: { ref: 385.1, dry: 216.7, total: 601.7 },
+        currCases: { ref: 42947, dry: 33231, total: 76178 },
+        sitTons: { ref: 18.0, dry: 30.9, total: 48.9 },
+        sitCases: { ref: 2250, dry: 3860, total: 6110 },
+        currUtil: { ref: 111, dry: 52, total: 77 },
+        combUtil: { ref: 102.3, dry: 51.9, total: 73.3 },
+        catStock: {
+          "Base Choc": { tons: 364.3, cases: 42317 },
+          "BISCUITS": { tons: 137.7, cases: 24683 },
+          "CANDY": { tons: 51.9, cases: 5873 },
+          "ALL DRINKS": { tons: 22.2, cases: 2235 },
+          "Powder Beverage": { tons: 6.0, cases: 725 },
+          "MASS CHOC": { tons: 3.5, cases: 343 }
+        },
+        salesAmountLakhs: 48.2,
+        salesTargetLakhs: 49.0,
+        salesCases: 12400,
+        dispatchTrips: 24,
+        dispatchRefTrucks: 8,
+        dispatchDryTrucks: 16,
+        dispatchTons: 380,
+        dispatchCases: 12250,
+        fulfillmentRate: 99.1,
+        otd: 98.7
+      },
+      {
+        id: 3,
+        code: "IN8V",
+        name: "Cochin",
+        type: "Racked",
+        isExternal: false,
+        currTons: { ref: 401.5, dry: 375.6, total: 777.1 },
+        currCases: { ref: 41379, dry: 56458, total: 97838 },
+        sitTons: { ref: 13.7, dry: 32.2, total: 45.9 },
+        sitCases: { ref: 1710, dry: 4020, total: 5730 },
+        currUtil: { ref: 75, dry: 92, total: 84 },
+        combUtil: { ref: 81.8, dry: 92.4, total: 87.1 },
+        catStock: {
+          "Base Choc": { tons: 357.2, cases: 41056 },
+          "BISCUITS": { tons: 274.5, cases: 45493 },
+          "Powder Beverage": { tons: 62.7, cases: 6520 },
+          "CANDY": { tons: 25.9, cases: 2979 },
+          "ALL DRINKS": { tons: 17.3, cases: 1677 },
+          "MASS CHOC": { tons: 1.2, cases: 112 }
+        },
+        salesAmountLakhs: 41.6,
+        salesTargetLakhs: 42.5,
+        salesCases: 10900,
+        dispatchTrips: 20,
+        dispatchRefTrucks: 7,
+        dispatchDryTrucks: 13,
+        dispatchTons: 330,
+        dispatchCases: 10680,
+        fulfillmentRate: 98.6,
+        otd: 97.4
+      },
+      {
+        id: 4,
+        code: "IN7C",
+        name: "Coimbatore",
+        type: "Racked",
+        isExternal: false,
+        currTons: { ref: 323.0, dry: 203.0, total: 526.0 },
+        currCases: { ref: 40196, dry: 35147, total: 75344 },
+        sitTons: { ref: 67.8, dry: 16.2, total: 84.0 },
+        sitCases: { ref: 8480, dry: 2025, total: 10505 },
+        currUtil: { ref: 53, dry: 45, total: 49 },
+        combUtil: { ref: 63.0, dry: 41.9, total: 52.5 },
+        catStock: {
+          "Base Choc": { tons: 343.9, cases: 39792 },
+          "BISCUITS": { tons: 153.2, cases: 27789 },
+          "CANDY": { tons: 48.8, cases: 5783 },
+          "ALL DRINKS": { tons: 10.2, cases: 946 },
+          "Powder Beverage": { tons: 5.7, cases: 660 },
+          "MASS CHOC": { tons: 3.8, cases: 371 }
+        },
+        salesAmountLakhs: 32.4,
+        salesTargetLakhs: 33.0,
+        salesCases: 8600,
+        dispatchTrips: 18,
+        dispatchRefTrucks: 6,
+        dispatchDryTrucks: 12,
+        dispatchTons: 260,
+        dispatchCases: 8420,
+        fulfillmentRate: 98.4,
+        otd: 97.9
+      },
+      {
+        id: 5,
+        code: "IN8R",
+        name: "Hubli",
+        type: "Combined",
+        isExternal: false,
+        currTons: { ref: 247.7, dry: 113.9, total: 361.6 },
+        currCases: { ref: 27875, dry: 17709, total: 45584 },
+        sitTons: { ref: 0.0, dry: 0.0, total: 0.0 },
+        sitCases: { ref: 0, dry: 0, total: 0 },
+        currUtil: { ref: 113, dry: 49, total: 75 },
+        combUtil: { ref: 95.9, dry: 43.4, total: 64.9 },
+        catStock: {
+          "Base Choc": { tons: 235.8, cases: 27439 },
+          "BISCUITS": { tons: 68.0, cases: 12461 },
+          "ALL DRINKS": { tons: 23.3, cases: 2479 },
+          "CANDY": { tons: 22.6, cases: 2816 },
+          "MASS CHOC": { tons: 2.6, cases: 248 },
+          "Powder Beverage": { tons: 1.4, cases: 138 }
+        },
+        salesAmountLakhs: 24.8,
+        salesTargetLakhs: 25.5,
+        salesCases: 6400,
+        dispatchTrips: 14,
+        dispatchRefTrucks: 4,
+        dispatchDryTrucks: 10,
+        dispatchTons: 195,
+        dispatchCases: 6280,
+        fulfillmentRate: 98.1,
+        otd: 98.0
+      },
+      {
+        id: 6,
+        code: "IN8Y",
+        name: "Hyderabad",
+        type: "Racked",
+        isExternal: false,
+        currTons: { ref: 570.1, dry: 287.0, total: 857.1 },
+        currCases: { ref: 64045, dry: 41760, total: 105806 },
+        sitTons: { ref: 30.2, dry: 12.4, total: 42.6 },
+        sitCases: { ref: 3780, dry: 1550, total: 5330 },
+        currUtil: { ref: 96, dry: 30, total: 55 },
+        combUtil: { ref: 104.2, dry: 37.8, total: 63.1 },
+        catStock: {
+          "Base Choc": { tons: 532.0, cases: 63397 },
+          "BISCUITS": { tons: 194.2, cases: 35116 },
+          "CANDY": { tons: 43.8, cases: 4435 },
+          "ALL DRINKS": { tons: 27.2, cases: 2475 },
+          "Powder Beverage": { tons: 2.6, cases: 251 },
+          "MASS CHOC": { tons: 1.3, cases: 130 }
+        },
+        salesAmountLakhs: 56.8,
+        salesTargetLakhs: 58.0,
+        salesCases: 14800,
+        dispatchTrips: 26,
+        dispatchRefTrucks: 9,
+        dispatchDryTrucks: 17,
+        dispatchTons: 450,
+        dispatchCases: 14680,
+        fulfillmentRate: 99.2,
+        otd: 99.1
+      },
+      {
+        id: 7,
+        code: "IN7T",
+        name: "Vijayawada",
+        type: "Combined",
+        isExternal: false,
+        currTons: { ref: 379.8, dry: 164.7, total: 544.5 },
+        currCases: { ref: 42633, dry: 24324, total: 66957 },
+        sitTons: { ref: 25.6, dry: 1.3, total: 26.9 },
+        sitCases: { ref: 3200, dry: 160, total: 3360 },
+        currUtil: { ref: 101, dry: 64, total: 82 },
+        combUtil: { ref: 106.5, dry: 66.8, total: 86.5 },
+        catStock: {
+          "Base Choc": { tons: 365.8, cases: 42381 },
+          "BISCUITS": { tons: 104.7, cases: 18886 },
+          "CANDY": { tons: 30.7, cases: 3896 },
+          "ALL DRINKS": { tons: 16.2, cases: 1565 },
+          "MASS CHOC": { tons: 1.2, cases: 115 },
+          "Powder Beverage": { tons: 1.1, cases: 111 }
+        },
+        salesAmountLakhs: 29.5,
+        salesTargetLakhs: 30.0,
+        salesCases: 7800,
+        dispatchTrips: 16,
+        dispatchRefTrucks: 5,
+        dispatchDryTrucks: 11,
+        dispatchTons: 240,
+        dispatchCases: 7650,
+        fulfillmentRate: 98.2,
+        otd: 97.8
+      },
+      // 2 External Warehouses
+      {
+        id: 8,
+        code: "IN88",
+        name: "Ext WH Bengaluru",
+        type: "Racked",
+        isExternal: true,
+        currTons: { ref: 7.0, dry: 0.0, total: 7.0 },
+        currCases: { ref: 612, dry: 0, total: 612 },
+        sitTons: { ref: 0.0, dry: 0.0, total: 0.0 },
+        sitCases: { ref: 0, dry: 0, total: 0 },
+        currUtil: { ref: 1, dry: 0, total: 1 },
+        combUtil: { ref: 0.8, dry: 0.0, total: 0.8 },
+        catStock: {
+          "Base Choc": { tons: 4.0, cases: 612 },
+          "BISCUITS": { tons: 0.0, cases: 0 },
+          "CANDY": { tons: 0.0, cases: 0 },
+          "ALL DRINKS": { tons: 0.0, cases: 0 },
+          "Powder Beverage": { tons: 0.0, cases: 0 },
+          "MASS CHOC": { tons: 0.0, cases: 0 }
+        },
+        salesAmountLakhs: 0.0,
+        salesTargetLakhs: 0.0,
+        salesCases: 0,
+        dispatchTrips: 4,
+        dispatchRefTrucks: 2,
+        dispatchDryTrucks: 2,
+        dispatchTons: 60,
+        dispatchCases: 1900,
+        fulfillmentRate: 99.0,
+        otd: 98.8
+      },
+      {
+        id: 9,
+        code: "IN5S",
+        name: "Ext WH Chennai",
+        type: "Racked",
+        isExternal: true,
+        currTons: { ref: 0.0, dry: 0.0, total: 0.0 },
+        currCases: { ref: 4, dry: 0, total: 4 },
+        sitTons: { ref: 0.0, dry: 0.0, total: 0.0 },
+        sitCases: { ref: 0, dry: 0, total: 0 },
+        currUtil: { ref: 0, dry: 0, total: 0 },
+        combUtil: { ref: 0.1, dry: 0.0, total: 0.1 },
+        catStock: {
+          "Base Choc": { tons: 0.0, cases: 4 },
+          "BISCUITS": { tons: 0.0, cases: 0 },
+          "CANDY": { tons: 0.0, cases: 0 },
+          "ALL DRINKS": { tons: 0.0, cases: 0 },
+          "Powder Beverage": { tons: 0.0, cases: 0 },
+          "MASS CHOC": { tons: 0.0, cases: 0 }
+        },
+        salesAmountLakhs: 0.0,
+        salesTargetLakhs: 0.0,
+        salesCases: 0,
+        dispatchTrips: 2,
+        dispatchRefTrucks: 1,
+        dispatchDryTrucks: 1,
+        dispatchTons: 20,
+        dispatchCases: 640,
+        fulfillmentRate: 98.9,
+        otd: 98.5
+      }
+    ];
+
+    // South Region Overall Consolidated Object (Exact M11 Row 13 Sum + 6 Category Totals)
+    const SOUTH_REGION_OVERALL = {
+      code: "SOUTH",
+      name: "South Region Overall",
+      currTons: { ref: 2930.3, dry: 1645.2, total: 4575.5 },
+      currCases: { ref: 332888, dry: 251178, total: 584066 },
+      sitTons: { ref: 240.0, dry: 127.7, total: 367.7 },
+      sitCases: { ref: 30000, dry: 15960, total: 45960 },
+      currUtil: { ref: 62.1, dry: 49.6, total: 56.3 },
+      combUtil: { ref: 74.2, dry: 43.3, total: 56.8 },
+      catStock: {
+        "Base Choc": { tons: 2807.1, cases: 329827 },
+        "BISCUITS": { tons: 1116.2, cases: 197378 },
+        "CANDY": { tons: 237.2, cases: 27193 },
+        "ALL DRINKS": { tons: 199.3, cases: 19202 },
+        "Powder Beverage": { tons: 84.5, cases: 8918 },
+        "MASS CHOC": { tons: 16.1, cases: 1544 }
+      },
+      salesAmountLakhs: 297.5,
+      salesTargetLakhs: 303.0,
+      salesCases: 77700,
+      dispatchTrips: 148,
+      dispatchRefTrucks: 48,
+      dispatchDryTrucks: 100,
+      dispatchTons: 2445,
+      dispatchCases: 76420,
+      fulfillmentRate: 98.9,
+      otd: 98.6
+    };
+
+    // =========================================================================
+    // B. SLIDESHOW STATE & CONTROLS
+    // =========================================================================
+    let currentStageIndex = -1; // -1 = South Region Overall, 0..6 = 7 Core Depots, 7..8 = Ext WHs
+    let isPlaying = true;
+    let stepDuration = 9000; // 9 seconds default
+    let remainingTime = 9000;
+    let timerInterval = null;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      initNavPills();
+      renderCurrentStage();
+      startSlideshowTimer();
+    });
+
+    function updateClock() {
+      const now = new Date();
+      const el = document.getElementById('live-clock');
+      if (el) el.innerText = now.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function initNavPills() {
+      const mainContainer = document.getElementById('depot-nav-pills');
+      const extContainer = document.getElementById('ext-nav-pills');
+      if (mainContainer) mainContainer.innerHTML = '';
+      if (extContainer) extContainer.innerHTML = '';
+
+      DEPOTS_DATA.forEach((d, idx) => {
+        const btn = document.createElement('button');
+        btn.id = `pill-depot-${idx}`;
+        btn.onclick = () => jumpToStage(idx);
+
+        if (!d.isExternal) {
+          btn.className = `px-2 py-0.5 rounded text-[11px] font-semibold border transition flex items-center gap-1 bg-white text-slate-600 border-slate-200 hover:bg-slate-100`;
+          btn.innerHTML = `<span>0${d.id}</span> <span>${d.name.split(' ')[0]}</span>`;
+          if (mainContainer) mainContainer.appendChild(btn);
+        } else {
+          btn.className = `px-1.5 py-0.5 rounded text-[10px] font-mono border transition flex items-center gap-1 bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100`;
+          btn.innerHTML = `<span>${d.name.replace('Ext WH ', 'Ext-')}</span>`;
+          if (extContainer) extContainer.appendChild(btn);
+        }
+      });
+    }
+
+    function updateNavPillStyles() {
+      const allPill = document.getElementById('pill-depot-all');
+      if (allPill) {
+        if (currentStageIndex === -1) {
+          allPill.className = 'px-2 py-0.5 rounded text-[11px] font-bold border border-indigo-400 bg-indigo-600 text-white shadow-xs';
+        } else {
+          allPill.className = 'px-2 py-0.5 rounded text-[11px] font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
+        }
+      }
+
+      DEPOTS_DATA.forEach((d, idx) => {
+        const pill = document.getElementById(`pill-depot-${idx}`);
+        if (!pill) return;
+        if (idx === currentStageIndex) {
+          pill.className = 'px-2 py-0.5 rounded text-[11px] font-bold border border-indigo-400 bg-indigo-50 text-indigo-700 shadow-xs ring-1 ring-indigo-300';
+        } else {
+          pill.className = d.isExternal 
+            ? 'px-1.5 py-0.5 rounded text-[10px] font-mono border border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
+            : 'px-2 py-0.5 rounded text-[11px] font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-100';
+        }
+      });
+    }
+
+    // =========================================================================
+    // C. 3-SPLIT RENDERING (STOCK, SALES, DISPATCH)
+    // =========================================================================
+    function renderCurrentStage() {
+      const isOverall = (currentStageIndex === -1);
+      const data = isOverall ? SOUTH_REGION_OVERALL : DEPOTS_DATA[currentStageIndex];
+
+      // Update Header Title
+      const titleEl = document.getElementById('current-stage-title');
+      const codeEl = document.getElementById('current-stage-code');
+      if (titleEl) titleEl.innerText = isOverall ? 'South Region Consolidated Overview' : `${data.name} Operations`;
+      if (codeEl) codeEl.innerText = isOverall ? 'REGIONAL SUMMARY' : `DC CODE: ${data.code}`;
+
+      // Update Scope Subheadings
+      const stockScope = document.getElementById('stock-scope-label');
+      const salesScope = document.getElementById('sales-scope-label');
+      const dispatchScope = document.getElementById('dispatch-scope-label');
+
+      if (stockScope) stockScope.innerText = isOverall ? 'Regional Consolidated Stock from M11' : `${data.name} Stock Position`;
+      if (salesScope) salesScope.innerText = isOverall ? 'All 7 Depots Combined Sales Intake' : `${data.name} Daily Sales Intake`;
+      if (dispatchScope) dispatchScope.innerText = isOverall ? 'South Region Total Outbound Fulfillment' : `${data.name} Loading Dock & Gate Output`;
+
+      // -------------------------------------------------------------
+      // 1. COLUMN 1: STOCK DETAILS
+      // -------------------------------------------------------------
+      const stockPill = document.getElementById('stock-total-tonnage-pill');
+      if (stockPill) stockPill.innerText = `${data.currTons.total.toLocaleString()} T Total`;
+
+      // Current Inventory Tons
+      const currTonsTot = document.getElementById('curr-inv-tons-total');
+      const currTonsRef = document.getElementById('curr-inv-tons-ref');
+      const currTonsDry = document.getElementById('curr-inv-tons-dry');
+      if (currTonsTot) currTonsTot.innerText = `${data.currTons.total.toLocaleString()} T`;
+      if (currTonsRef) currTonsRef.innerText = `${data.currTons.ref.toLocaleString()} T`;
+      if (currTonsDry) currTonsDry.innerText = `${data.currTons.dry.toLocaleString()} T`;
+
+      // Current Inventory Cases
+      const currCasesTot = document.getElementById('curr-inv-cases-total');
+      const currCasesRef = document.getElementById('curr-inv-cases-ref');
+      const currCasesDry = document.getElementById('curr-inv-cases-dry');
+      if (currCasesTot) currCasesTot.innerText = data.currCases.total.toLocaleString();
+      if (currCasesRef) currCasesRef.innerText = data.currCases.ref.toLocaleString();
+      if (currCasesDry) currCasesDry.innerText = data.currCases.dry.toLocaleString();
+
+      // SIT Inventory Tons & Cases
+      const sitPill = document.getElementById('sit-total-pill');
+      const sitTonsTot = document.getElementById('sit-inv-tons-total');
+      const sitTonsRef = document.getElementById('sit-inv-tons-ref');
+      const sitTonsDry = document.getElementById('sit-inv-tons-dry');
+      const sitCasesTot = document.getElementById('sit-inv-cases-total');
+      const sitCasesRef = document.getElementById('sit-inv-cases-ref');
+      const sitCasesDry = document.getElementById('sit-inv-cases-dry');
+
+      if (sitPill) sitPill.innerText = `${data.sitTons.total} Tons In-Transit`;
+      if (sitTonsTot) sitTonsTot.innerText = `${data.sitTons.total} T`;
+      if (sitTonsRef) sitTonsRef.innerText = `${data.sitTons.ref} T`;
+      if (sitTonsDry) sitTonsDry.innerText = `${data.sitTons.dry} T`;
+      if (sitCasesTot) sitCasesTot.innerText = data.sitCases.total.toLocaleString();
+      if (sitCasesRef) sitCasesRef.innerText = data.sitCases.ref.toLocaleString();
+      if (sitCasesDry) sitCasesDry.innerText = data.sitCases.dry.toLocaleString();
+
+      // Space Utilized in Each Depot: Toggle Overall Table vs Depot Focus Card
+      const overallContainer = document.getElementById('stock-space-overall-container');
+      const depotContainer = document.getElementById('stock-space-depot-container');
+
+      if (isOverall) {
+        if (overallContainer) overallContainer.classList.remove('hidden');
+        if (depotContainer) depotContainer.classList.add('hidden');
+        renderScreenshotUtilizationTable();
+      } else {
+        if (overallContainer) overallContainer.classList.add('hidden');
+        if (depotContainer) depotContainer.classList.remove('hidden');
+        renderDepotSpaceUtilizationCard(data);
+      }
+
+      // -------------------------------------------------------------
+      // 2. COLUMN 2: SALES DETAILS (EXACT 6 CATEGORIES)
+      // -------------------------------------------------------------
+      const salesBadge = document.getElementById('sales-kpi-badge');
+      const salesAmt = document.getElementById('sales-amount-total');
+      const salesTarget = document.getElementById('sales-target-total');
+      const salesAch = document.getElementById('sales-target-achieved-pct');
+      const salesCases = document.getElementById('sales-cases-total');
+
+      const isCr = data.salesAmountLakhs >= 100;
+      const formattedAmt = isCr ? `₹${(data.salesAmountLakhs / 100).toFixed(2)} Cr` : `₹${data.salesAmountLakhs} Lakhs`;
+      const formattedTgt = isCr ? `₹${(data.salesTargetLakhs / 100).toFixed(2)} Cr` : `₹${data.salesTargetLakhs} Lakhs`;
+      const achPct = data.salesTargetLakhs > 0 ? ((data.salesAmountLakhs / data.salesTargetLakhs) * 100).toFixed(1) : '100.0';
+
+      if (salesBadge) salesBadge.innerText = `${formattedAmt} Saled`;
+      if (salesAmt) salesAmt.innerText = formattedAmt;
+      if (salesTarget) salesTarget.innerText = formattedTgt;
+      if (salesAch) salesAch.innerText = `${achPct}% Target Achieved`;
+      if (salesCases) salesCases.innerText = `${data.salesCases.toLocaleString()} Cases`;
+
+      renderSalesCategoryTable(data);
+      renderSalesBrandHighlights(data);
+
+      // -------------------------------------------------------------
+      // 3. COLUMN 3: DISPATCH DETAILS (EXACT 6 CATEGORIES)
+      // -------------------------------------------------------------
+      const otdBadge = document.getElementById('dispatch-otd-badge');
+      const fillRate = document.getElementById('dispatch-fulfillment-rate');
+      const tripsCount = document.getElementById('dispatch-trips-count');
+      const refTrucks = document.getElementById('dispatch-ref-trucks');
+      const dryTrucks = document.getElementById('dispatch-dry-trucks');
+      const dispTons = document.getElementById('dispatch-volume-tons');
+      const dispCases = document.getElementById('dispatch-volume-cases');
+
+      if (otdBadge) otdBadge.innerText = `${data.otd}% OTD`;
+      if (fillRate) fillRate.innerText = `${data.fulfillmentRate}% Fulfillment Rate`;
+      if (tripsCount) tripsCount.innerText = `${data.dispatchTrips} Trucks`;
+      if (refTrucks) refTrucks.innerText = data.dispatchRefTrucks;
+      if (dryTrucks) dryTrucks.innerText = data.dispatchDryTrucks;
+      if (dispTons) dispTons.innerText = `${data.dispatchTons.toLocaleString()} Tons`;
+      if (dispCases) dispCases.innerText = `${data.dispatchCases.toLocaleString()} Cases`;
+
+      renderDispatchCategoryTable(data);
+
+      updateNavPillStyles();
+      lucide.createIcons();
+    }
+
+    let currentSpaceCategoryFilter = 'MAIN'; // 'MAIN' | 'REF' | 'DRY'
+
+    function toggleSpaceCategoryFilter(filterType) {
+      if (filterType === 'MAIN' || filterType === 'ALL') {
+        currentSpaceCategoryFilter = 'MAIN';
+      } else if (currentSpaceCategoryFilter === filterType) {
+        // Toggle back to Main Contribution if clicked again
+        currentSpaceCategoryFilter = 'MAIN';
+      } else {
+        currentSpaceCategoryFilter = filterType;
+      }
+      const isOverall = (currentStageIndex === -1);
+      const data = isOverall ? SOUTH_REGION_OVERALL : DEPOTS_DATA[currentStageIndex];
+      renderDepotSpaceUtilizationCard(data);
+    }
+
+    // Render exact 9-row table from user's screenshot
+    function renderScreenshotUtilizationTable() {
+      const tbody = document.getElementById('screenshot-utilization-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      SCREENSHOT_UTILIZATION_DATA.forEach((row, idx) => {
+        const tr = document.createElement('div');
+        tr.className = 'grid grid-cols-4 text-center items-center py-0.5 border-b border-slate-100 text-[10px] font-bold cursor-pointer hover:bg-purple-50/80 transition select-none';
+        tr.title = `Click to view ${row.name} Space & Category Contribution`;
+        tr.onclick = () => jumpToStage(idx);
+        tr.innerHTML = `
+          <div class="text-left pl-2 font-sans font-semibold text-slate-800 truncate" title="${row.name}">
+            ${row.name.replace('DC', '').replace('Ext WH', 'Ext')}
+          </div>
+          <div class="${row.refCls} py-0.2 mx-0.5 rounded text-[10px] hover:ring-1 hover:ring-purple-400" title="Click to view ${row.name} REF details">${row.ref}%</div>
+          <div class="${row.dryCls} py-0.2 mx-0.5 rounded text-[10px] hover:ring-1 hover:ring-amber-400" title="Click to view ${row.name} DRY details">${row.dry}%</div>
+          <div class="${row.totCls} py-0.2 mx-0.5 rounded text-[10px] hover:ring-1 hover:ring-indigo-400" title="Click to view ${row.name} Total details">${row.total}%</div>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderDepotSpaceUtilizationCard(depot) {
+      const typeBadge = document.getElementById('depot-type-badge');
+      if (typeBadge) typeBadge.innerText = `${depot.type} WH`;
+
+      const refVal = document.getElementById('depot-util-ref-val');
+      const dryVal = document.getElementById('depot-util-dry-val');
+      const totVal = document.getElementById('depot-util-tot-val');
+
+      const refBox = document.getElementById('depot-util-ref-box');
+      const dryBox = document.getElementById('depot-util-dry-box');
+      const totBox = document.getElementById('depot-util-tot-box');
+
+      const refTag = document.getElementById('depot-util-ref-tag');
+      const dryTag = document.getElementById('depot-util-dry-tag');
+      const totTag = document.getElementById('depot-util-tot-tag');
+
+      const combVal = document.getElementById('depot-comb-util-val');
+
+      if (refVal) refVal.innerText = `${depot.currUtil.ref}%`;
+      if (dryVal) dryVal.innerText = `${depot.currUtil.dry}%`;
+      if (totVal) totVal.innerText = `${depot.currUtil.total}%`;
+      if (combVal) combVal.innerText = `${depot.combUtil.ref}% REF | ${depot.combUtil.total}% Total`;
+
+      applyUtilColor(refBox, refTag, depot.currUtil.ref);
+      applyUtilColor(dryBox, dryTag, depot.currUtil.dry);
+      applyUtilColor(totBox, totTag, depot.currUtil.total);
+
+      // Highlight active filter box
+      if (refBox) {
+        if (currentSpaceCategoryFilter === 'REF') {
+          refBox.classList.add('ring-2', 'ring-purple-600', 'scale-[1.03]', 'border-purple-500');
+        } else {
+          refBox.classList.remove('ring-2', 'ring-purple-600', 'scale-[1.03]', 'border-purple-500');
+        }
+      }
+      if (dryBox) {
+        if (currentSpaceCategoryFilter === 'DRY') {
+          dryBox.classList.add('ring-2', 'ring-amber-600', 'scale-[1.03]', 'border-amber-500');
+        } else {
+          dryBox.classList.remove('ring-2', 'ring-amber-600', 'scale-[1.03]', 'border-amber-500');
+        }
+      }
+      if (totBox) {
+        if (currentSpaceCategoryFilter === 'MAIN') {
+          totBox.classList.add('ring-2', 'ring-indigo-600', 'scale-[1.02]', 'border-indigo-500');
+        } else {
+          totBox.classList.remove('ring-2', 'ring-indigo-600', 'scale-[1.02]', 'border-indigo-500');
+        }
+      }
+
+      // Update Filter Label
+      const filterLabel = document.getElementById('space-cat-filter-label');
+      if (filterLabel) {
+        if (currentSpaceCategoryFilter === 'REF') {
+          filterLabel.innerHTML = `
+            <span>REF SPLIT-UP (${depot.currUtil.ref}% UTIL)</span>
+            <button type="button" onclick="toggleSpaceCategoryFilter('MAIN'); event.stopPropagation();" class="ml-1 text-[7.5px] px-1 py-0.2 rounded bg-white text-purple-700 border border-purple-300 hover:bg-purple-200 cursor-pointer font-bold">↩ Main</button>
+          `;
+          filterLabel.className = 'text-[8px] font-mono px-1.5 py-0.2 rounded font-bold bg-purple-100 text-purple-900 border border-purple-300 flex items-center';
+        } else if (currentSpaceCategoryFilter === 'DRY') {
+          filterLabel.innerHTML = `
+            <span>DRY SPLIT-UP (${depot.currUtil.dry}% UTIL)</span>
+            <button type="button" onclick="toggleSpaceCategoryFilter('MAIN'); event.stopPropagation();" class="ml-1 text-[7.5px] px-1 py-0.2 rounded bg-white text-amber-700 border border-amber-300 hover:bg-amber-200 cursor-pointer font-bold">↩ Main</button>
+          `;
+          filterLabel.className = 'text-[8px] font-mono px-1.5 py-0.2 rounded font-bold bg-amber-100 text-amber-900 border border-amber-300 flex items-center';
+        } else {
+          filterLabel.innerText = `MAIN CONTRIBUTION (ALL CATEGORIES)`;
+          filterLabel.className = 'text-[8px] font-mono px-1.5 py-0.2 rounded font-bold bg-indigo-100 text-indigo-900 border border-indigo-300';
+        }
+      }
+
+      // Render Category Space Breakdown as per change
+      renderSpaceCategoryList(depot);
+      lucide.createIcons();
+    }
+
+    function renderSpaceCategoryList(depot) {
+      const container = document.getElementById('depot-space-category-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const catStock = depot.catStock || {};
+      let categoriesToDisplay = [...EXACT_CATEGORIES];
+
+      if (currentSpaceCategoryFilter === 'REF') {
+        categoriesToDisplay = EXACT_CATEGORIES.filter(c => c.type === 'REF');
+      } else if (currentSpaceCategoryFilter === 'DRY') {
+        categoriesToDisplay = EXACT_CATEGORIES.filter(c => c.type === 'DRY');
+      }
+
+      // Sort categories descending by tons so MAIN / TOP driver is always at the top
+      categoriesToDisplay.sort((a, b) => {
+        const tonsA = catStock[a.key]?.tons || 0;
+        const tonsB = catStock[b.key]?.tons || 0;
+        return tonsB - tonsA;
+      });
+
+      const totalFilteredTons = categoriesToDisplay.reduce((sum, cat) => {
+        return sum + (catStock[cat.key]?.tons || 0);
+      }, 0);
+
+      categoriesToDisplay.forEach((cat, idx) => {
+        const item = catStock[cat.key] || { tons: 0, cases: 0 };
+        const tons = item.tons || 0;
+        const cases = item.cases || 0;
+        const sharePct = totalFilteredTons > 0 ? ((tons / totalFilteredTons) * 100).toFixed(1) : '0.0';
+        const isTop = (idx === 0 && tons > 0);
+
+        const row = document.createElement('div');
+        row.className = `py-0.5 px-1.5 transition flex items-center justify-between text-[9px] font-mono ${isTop ? 'bg-amber-50/70 border-l-2 border-amber-500 font-semibold' : 'hover:bg-slate-50'}`;
+        row.innerHTML = `
+          <div class="flex items-center gap-1 truncate w-[43%]">
+            <span class="w-1.5 h-1.5 rounded-full ${cat.type === 'REF' ? 'bg-purple-600' : 'bg-amber-600'} flex-shrink-0"></span>
+            <span class="font-sans font-semibold text-slate-800 truncate" title="${cat.name}">${cat.name}</span>
+            <span class="text-[7.5px] px-1 py-0.1 rounded font-bold ${cat.type === 'REF' ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">${cat.type}</span>
+            ${isTop ? '<span class="text-[7px] px-1 py-0.1 rounded bg-amber-500 text-white font-extrabold uppercase ml-0.5">Top</span>' : ''}
+          </div>
+          <div class="w-[30%] text-right font-bold text-slate-800">
+            ${tons.toFixed(1)} T <span class="text-slate-400 font-normal">(${cases.toLocaleString()})</span>
+          </div>
+          <div class="w-[27%] flex items-center justify-end gap-1.5">
+            <div class="w-10 h-1.5 bg-slate-200 rounded-full overflow-hidden flex-shrink-0">
+              <div class="h-full ${cat.type === 'REF' ? 'bg-purple-600' : 'bg-amber-500'} rounded-full" style="width: ${sharePct}%"></div>
+            </div>
+            <span class="font-bold text-slate-900 min-w-[30px] text-right">${sharePct}%</span>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function applyUtilColor(boxEl, tagEl, pct) {
+      if (!boxEl || !tagEl) return;
+      boxEl.className = 'p-1.5 rounded border ';
+      if (pct >= 90) {
+        boxEl.className += 'bg-red-100 border-red-300 text-red-900';
+        tagEl.innerText = 'Critical Pressure';
+      } else if (pct >= 70) {
+        boxEl.className += 'bg-amber-100 border-amber-300 text-amber-900';
+        tagEl.innerText = 'High Util';
+      } else {
+        boxEl.className += 'bg-emerald-100 border-emerald-300 text-emerald-900';
+        tagEl.innerText = 'Normal Space';
+      }
+    }
+
+    // Render the EXACT 6 Categories in Column 2 (Sales)
+    function renderSalesCategoryTable(data) {
+      const tbody = document.getElementById('sales-category-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      EXACT_CATEGORIES.forEach(cat => {
+        const catAmtLakhs = (data.salesAmountLakhs * (cat.share / 100));
+        const catCases = Math.round(data.salesCases * (cat.share / 100));
+        const amtStr = catAmtLakhs >= 100 ? `₹${(catAmtLakhs / 100).toFixed(2)}Cr` : `₹${catAmtLakhs.toFixed(1)}L`;
+
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-12 py-1 px-2 items-center hover:bg-slate-50 transition border-b border-slate-50 last:border-b-0';
+        row.innerHTML = `
+          <div class="col-span-5 font-sans font-semibold text-slate-800 truncate" title="${cat.name}">
+            <span class="${cat.color}">${cat.name}</span>
+            <span class="text-[8px] font-mono font-normal text-slate-400 ml-1">(${cat.type})</span>
+          </div>
+          <div class="col-span-3 text-right font-mono font-bold text-slate-900">${amtStr}</div>
+          <div class="col-span-2 text-right font-mono text-slate-600">${catCases.toLocaleString()}</div>
+          <div class="col-span-2 text-right font-mono font-bold text-emerald-700">${cat.share}%</div>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function renderSalesBrandHighlights(data) {
+      const grid = document.getElementById('sales-brand-highlights-grid');
+      if (!grid) return;
+      const isCr = data.salesAmountLakhs >= 100;
+      const cdm = isCr ? `₹${(data.salesAmountLakhs * 0.42 / 100).toFixed(2)} Cr` : `₹${(data.salesAmountLakhs * 0.42).toFixed(1)}L`;
+      const oreo = isCr ? `₹${(data.salesAmountLakhs * 0.24 / 100).toFixed(2)} Cr` : `₹${(data.salesAmountLakhs * 0.24).toFixed(1)}L`;
+      const tang = isCr ? `₹${(data.salesAmountLakhs * 0.16 / 100).toFixed(2)} Cr` : `₹${(data.salesAmountLakhs * 0.16).toFixed(1)}L`;
+      const bv = isCr ? `₹${(data.salesAmountLakhs * 0.12 / 100).toFixed(2)} Cr` : `₹${(data.salesAmountLakhs * 0.12).toFixed(1)}L`;
+
+      grid.innerHTML = `
+        <div class="bg-white p-1 rounded border border-slate-200">
+          <span class="text-[8px] font-sans font-bold text-purple-700 block truncate">Base Choc (CDM)</span>
+          <b class="text-slate-900 font-bold">${cdm}</b>
+        </div>
+        <div class="bg-white p-1 rounded border border-slate-200">
+          <span class="text-[8px] font-sans font-bold text-amber-700 block truncate">BISCUITS (Oreo)</span>
+          <b class="text-slate-900 font-bold">${oreo}</b>
+        </div>
+        <div class="bg-white p-1 rounded border border-slate-200">
+          <span class="text-[8px] font-sans font-bold text-sky-700 block truncate">ALL DRINKS (Tang)</span>
+          <b class="text-slate-900 font-bold">${tang}</b>
+        </div>
+        <div class="bg-white p-1 rounded border border-slate-200">
+          <span class="text-[8px] font-sans font-bold text-indigo-700 block truncate">Powder Beverage</span>
+          <b class="text-slate-900 font-bold">${bv}</b>
+        </div>
+      `;
+    }
+
+    // Render the EXACT 6 Categories in Column 3 (Dispatch)
+    function renderDispatchCategoryTable(data) {
+      const tbody = document.getElementById('dispatch-category-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      const dispatchShares = {
+        "Base Choc": { share: 0.605, fill: 99.4 },
+        "BISCUITS": { share: 0.240, fill: 98.8 },
+        "CANDY": { share: 0.055, fill: 98.9 },
+        "ALL DRINKS": { share: 0.045, fill: 98.6 },
+        "Powder Beverage": { share: 0.035, fill: 98.5 },
+        "MASS CHOC": { share: 0.020, fill: 99.1 }
+      };
+
+      EXACT_CATEGORIES.forEach(cat => {
+        const cfg = dispatchShares[cat.key] || { share: 0.16, fill: 99.0 };
+        const catTons = Math.round(data.dispatchTons * cfg.share);
+        const catCases = Math.round(data.dispatchCases * cfg.share);
+
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-12 py-1 px-2 items-center hover:bg-slate-50 transition border-b border-slate-50 last:border-b-0';
+        row.innerHTML = `
+          <div class="col-span-5 font-sans font-semibold text-slate-800 truncate" title="${cat.name}">
+            <span class="${cat.color}">${cat.name}</span>
+          </div>
+          <div class="col-span-3 text-right font-mono font-bold text-slate-900">${catTons} T</div>
+          <div class="col-span-2 text-right font-mono text-slate-600">${catCases.toLocaleString()}</div>
+          <div class="col-span-2 text-right font-mono font-bold text-teal-700">${cfg.fill}%</div>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    // =========================================================================
+    // D. SLIDESHOW TIMER ENGINE & NAVIGATION
+    // =========================================================================
+    function startSlideshowTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+
+      remainingTime = stepDuration;
+      const updateFreq = 100;
+
+      timerInterval = setInterval(() => {
+        if (!isPlaying) return;
+
+        remainingTime -= updateFreq;
+        const pct = Math.max(0, remainingTime / stepDuration);
+        const dashOffset = 37.7 * (1 - pct);
+        const circle = document.getElementById('timer-circle');
+        if (circle) circle.style.strokeDashoffset = dashOffset;
+
+        const secDisplay = Math.ceil(remainingTime / 1000);
+        const secEl = document.getElementById('timer-seconds');
+        if (secEl) secEl.innerText = secDisplay;
+
+        if (remainingTime <= 0) {
+          advanceSlideshow();
+        }
+      }, updateFreq);
+    }
+
+    function advanceSlideshow() {
+      if (currentStageIndex === -1) {
+        currentStageIndex = 0;
+      } else if (currentStageIndex >= 6) {
+        currentStageIndex = -1; // back to Overall
+      } else {
+        currentStageIndex++;
+      }
+      currentSpaceCategoryFilter = 'MAIN'; // Depot change: always default to Main Contribution
+      triggerGridAnimation();
+      renderCurrentStage();
+      startSlideshowTimer();
+    }
+
+    function navigateStep(direction) {
+      if (direction === 1) {
+        if (currentStageIndex === -1) currentStageIndex = 0;
+        else if (currentStageIndex >= 6) currentStageIndex = -1;
+        else currentStageIndex++;
+      } else {
+        if (currentStageIndex === -1) currentStageIndex = 6;
+        else if (currentStageIndex === 0) currentStageIndex = -1;
+        else currentStageIndex--;
+      }
+      currentSpaceCategoryFilter = 'MAIN'; // Depot change: always default to Main Contribution
+      triggerGridAnimation();
+      renderCurrentStage();
+      startSlideshowTimer();
+    }
+
+    function jumpToStage(idx) {
+      currentStageIndex = idx;
+      currentSpaceCategoryFilter = 'MAIN'; // Depot change: always default to Main Contribution
+      triggerGridAnimation();
+      renderCurrentStage();
+      startSlideshowTimer();
+    }
+
+    function triggerGridAnimation() {
+      const grid = document.getElementById('main-tri-split-grid');
+      if (grid) {
+        grid.classList.remove('stage-fade-enter');
+        void grid.offsetWidth; // force reflow
+        grid.classList.add('stage-fade-enter');
+      }
+    }
+
+    function togglePlayPause() {
+      isPlaying = !isPlaying;
+      const btn = document.getElementById('btn-toggle-play');
+      const icon = document.getElementById('play-icon');
+      const text = document.getElementById('play-text');
+
+      if (isPlaying) {
+        if (icon) icon.setAttribute('data-lucide', 'pause');
+        if (text) text.innerText = 'Pause';
+        if (btn) btn.className = 'px-2 py-0.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-bold flex items-center gap-1 shadow-xs transition active:scale-95';
+      } else {
+        if (icon) icon.setAttribute('data-lucide', 'play');
+        if (text) text.innerText = 'Resume';
+        if (btn) btn.className = 'px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-bold flex items-center gap-1 shadow-xs transition active:scale-95';
+      }
+      lucide.createIcons();
+    }
+
+    function changeSpeed(val) {
+      stepDuration = parseInt(val, 10);
+      startSlideshowTimer();
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => console.log(err));
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    }
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlayPause();
+      } else if (e.code === 'ArrowRight') {
+        navigateStep(1);
+      } else if (e.code === 'ArrowLeft') {
+        navigateStep(-1);
+      } else if (e.key === '0' || e.key.toLowerCase() === 'o') {
+        jumpToStage(-1);
+      } else if (e.key >= '1' && e.key <= '7') {
+        jumpToStage(parseInt(e.key, 10) - 1);
+        }
+    });
+  </script>
+</body>
+</html>
