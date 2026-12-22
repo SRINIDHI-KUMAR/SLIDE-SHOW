@@ -9,6 +9,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Leaflet GIS Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap');
@@ -84,9 +87,24 @@
       font-weight: 700;
     }
 
-    /* Pipeline Flow Animation */
-    .pipeline-flow-fast {
-      animation: dashFlowFast 1.2s linear infinite;
+    .leaflet-container {
+      background: #f4f6fa;
+      font-family: 'Inter', sans-serif;
+    }
+    .route-dash-anim {
+      animation: dashFlowFast 2.2s linear infinite;
+    }
+    .mdlz-gis-pin {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(33, 16, 79, 0.35);
+      transition: transform 0.35s ease, box-shadow 0.35s ease;
+    }
+    .mdlz-gis-pin.active {
+      transform: scale(1.35);
+      box-shadow: 0 0 0 6px rgba(113, 54, 200, 0.25), 0 4px 12px rgba(50, 16, 120, 0.45);
     }
     @keyframes dashFlowFast {
       to { stroke-dashoffset: -44; }
@@ -253,135 +271,40 @@
   <main class="flex-1 min-h-0 p-2 flex flex-col overflow-hidden relative">
 
     <!-- ======================================================================= -->
-    <!-- STAGE A: 7-DEPOT CARTOGRAPHIC OVERVIEW MAP (EXACT ATLAS STYLE + ZOOM) -->
+    <!-- STAGE A: 7-DEPOT SOUTH INDIA GIS OVERVIEW MAP (LEAFLET + FLYTO ZOOM) -->
     <!-- ======================================================================= -->
-    <div id="view-network" class="w-full h-full hidden flex-col justify-between items-center overflow-hidden rounded-xl border border-slate-300/80 shadow-inner relative" style="background: linear-gradient(180deg, #f3f7fb 0%, #e8f0f7 100%);">
+    <div id="view-network" class="w-full h-full hidden flex-col overflow-hidden rounded-xl border border-purple-200/90 shadow-sm relative bg-[#f4f6fa]">
 
-      <!-- Detailed Cartographic Base Map (Coastlines, District Networks, Grid & Compass) -->
-      <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1200 600" preserveAspectRatio="none">
-        <g stroke="rgba(148,163,184,0.18)" stroke-width="0.8" fill="none">
-          <line x1="0" y1="100" x2="1200" y2="100" /><line x1="0" y1="200" x2="1200" y2="200" />
-          <line x1="0" y1="300" x2="1200" y2="300" /><line x1="0" y1="400" x2="1200" y2="400" />
-          <line x1="0" y1="500" x2="1200" y2="500" />
-          <line x1="150" y1="0" x2="150" y2="600" /><line x1="300" y1="0" x2="300" y2="600" />
-          <line x1="450" y1="0" x2="450" y2="600" /><line x1="600" y1="0" x2="600" y2="600" />
-          <line x1="750" y1="0" x2="750" y2="600" /><line x1="900" y1="0" x2="900" y2="600" />
-          <line x1="1050" y1="0" x2="1050" y2="600" />
-        </g>
-        <!-- Faint GIS District / Highway Networks -->
-        <g stroke="rgba(100,116,139,0.22)" stroke-width="0.9" fill="none">
-          <path d="M0,145 Q90,130 175,165 T340,140 T520,175 T720,135 T920,170 T1200,145" />
-          <path d="M0,255 Q110,235 220,275 T430,245 T640,285 T850,240 T1060,275 T1200,255" />
-          <path d="M0,375 Q130,350 250,395 T490,360 T710,400 T940,365 T1200,395" />
-          <path d="M0,490 Q160,465 310,515 T620,475 T910,515 T1200,485" />
-          <path d="M120,0 Q145,140 105,290 T145,600" />
-          <path d="M265,0 Q240,150 285,310 T245,600" />
-          <path d="M445,0 Q475,160 425,330 T465,600" />
-          <path d="M625,0 Q595,150 645,320 T605,600" />
-          <path d="M815,0 Q845,165 795,340 T835,600" />
-          <path d="M985,0 Q955,155 1005,335 T970,600" />
-        </g>
-        <!-- Crisp Coastal Silhouettes (Left & Right) -->
-        <g stroke="#334155" stroke-width="1.3" stroke-opacity="0.45" fill="none">
-          <path d="M62,0 L68,24 L54,48 L72,74 L58,104 L84,128 L68,162 L94,188 L76,222 L108,248 L92,286 L124,318 L104,358 L138,392 L118,434 L148,476 L128,524 L152,600" />
-          <path d="M312,0 L328,36 L316,74 L338,112 L322,158 L344,198 L328,244 L314,296 L332,344 L318,398 L342,452 L326,512 L348,600" />
-          <path d="M1018,0 L1004,42 L1028,88 L1012,138 L1038,186 L1020,238 L1046,292 L1024,348 L1052,404 L1032,464 L1058,528 L1042,600" />
-        </g>
-        <!-- Subtle Bottom-Right Compass Rose -->
-        <g transform="translate(1135,545)" opacity="0.22" fill="#64748b">
-          <polygon points="0,-24 5,-5 24,0 5,5 0,24 -5,5 -24,0 -5,-5" />
-        </g>
-      </svg>
-
-      <!-- Centered Title + Countdown Pill -->
-      <div class="w-full flex items-center justify-between px-4 pt-2.5 z-10 flex-shrink-0">
-        <div class="w-44 hidden sm:block"></div>
-        <div class="text-center">
-          <div class="text-[10.5px] font-mono uppercase tracking-[0.22em] text-slate-500 font-bold">South Region Supply Chain Command Center</div>
-          <h2 class="text-lg sm:text-xl font-display font-black text-slate-900 tracking-tight">7-Depot Supply Chain Pipeline — Overview Map</h2>
+      <!-- Floating GIS Command Title & Sequence HUD -->
+      <div class="w-full flex items-center justify-between px-4 py-2 bg-white/95 backdrop-blur border-b border-purple-200/80 z-[500] flex-shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-sm" style="background: linear-gradient(135deg, #321078 0%, #7136C8 100%);">
+            <i data-lucide="compass" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <div class="text-[10px] font-mono uppercase tracking-[0.2em] text-[#7136C8] font-bold">South Region Supply Chain Command Centre</div>
+            <h2 class="text-base sm:text-lg font-display font-extrabold text-[#21104F] tracking-tight leading-tight">7-Depot Supply Chain Pipeline – Overview Map</h2>
+          </div>
         </div>
-        <div class="w-44 flex justify-end">
-          <div class="text-[11px] bg-white/90 text-purple-950 border border-purple-200 px-2.5 py-1 rounded-lg font-semibold shadow-sm whitespace-nowrap">
-            Zoom: <span class="font-bold font-mono" id="network-target-name">01 Bangalore</span> (<span id="network-countdown" class="font-mono font-bold">3</span>s)
+        <div class="flex items-center gap-3">
+          <div class="hidden md:flex items-center gap-3 text-[11px] text-slate-600 font-semibold">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#321078]"></span>Active Depot</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#0d9488]"></span>Logistics Corridor</span>
+          </div>
+          <div class="text-[11px] bg-[#E9DDF8]/70 text-[#21104F] border border-[#7136C8]/30 px-3 py-1 rounded-lg font-bold whitespace-nowrap">
+            Next Focus: <span class="font-mono text-[#321078]" id="network-target-name">01 Bangalore</span> (<span id="network-countdown" class="font-mono">3</span>s)
           </div>
         </div>
       </div>
 
-      <div id="pipeline-card" class="relative w-full flex-1 flex items-center justify-center overflow-hidden px-2">
-        <div id="pipeline-container" class="relative w-full h-full mx-auto">
-          <svg id="network-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1200 360" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="activeTrackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#2b78b8" />
-                <stop offset="50%" stop-color="#288c7e" />
-                <stop offset="100%" stop-color="#d48a41" />
-              </linearGradient>
-            </defs>
-
-            <!-- Segment 0: 01 Bangalore -> 02 Chennai -->
-            <g id="segment-0">
-              <path id="seg-0-glow" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
-              <path id="seg-0-tube" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
-              <path id="seg-0-pulse" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-0-bg" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
-              <path id="seg-0-dotted" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
-            </g>
-            <!-- Segment 1: 02 Chennai -> 03 Cochin -->
-            <g id="segment-1">
-              <path id="seg-1-glow" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
-              <path id="seg-1-tube" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
-              <path id="seg-1-pulse" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-1-bg" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
-              <path id="seg-1-dotted" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
-            </g>
-            <!-- Segment 2: 03 Cochin -> 04 Coimbatore -->
-            <g id="segment-2">
-              <path id="seg-2-glow" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
-              <path id="seg-2-tube" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
-              <path id="seg-2-pulse" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-2-bg" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
-              <path id="seg-2-dotted" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
-            </g>
-            <!-- Segment 3: 04 Coimbatore -> 05 Hubli -->
-            <g id="segment-3">
-              <path id="seg-3-glow" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
-              <path id="seg-3-tube" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
-              <path id="seg-3-pulse" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-3-bg" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
-              <path id="seg-3-dotted" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
-            </g>
-            <!-- Segment 4: 05 Hubli -> 06 Hyderabad -->
-            <g id="segment-4">
-              <path id="seg-4-glow" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
-              <path id="seg-4-tube" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
-              <path id="seg-4-pulse" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-4-bg" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
-              <path id="seg-4-dotted" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
-            </g>
-            <!-- Segment 5: 06 Hyderabad -> 07 Vijayawada -->
-            <g id="segment-5">
-              <path id="seg-5-glow" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
-              <path id="seg-5-tube" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
-              <path id="seg-5-pulse" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-5-bg" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
-              <path id="seg-5-dotted" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
-            </g>
-
-            <!-- Traveling Energy Tracer Orb -->
-            <g id="tracer-group" class="pointer-events-none">
-              <circle id="tracer-glow" r="18" fill="#38bdf8" opacity="0.5" class="hidden" />
-              <circle id="tracer-orb" r="9" fill="#4338ca" stroke="#ffffff" stroke-width="2.5" class="hidden" />
-              <circle id="tracer-core" r="4" fill="#ffffff" class="hidden" />
-            </g>
-          </svg>
-
-          <!-- 7 Depot Map Territories -->
-          <div id="nodes-container" class="absolute inset-0 w-full h-full pointer-events-auto"></div>
-        </div>
+      <!-- Real South India Leaflet GIS Map Container -->
+      <div id="pipeline-card" class="relative w-full flex-1 min-h-0 overflow-hidden">
+        <div id="south-india-map" class="w-full h-full z-10"></div>
       </div>
 
-      <div class="w-full flex items-center justify-center text-[11px] text-slate-500 pb-1 z-10 flex-shrink-0">
-        Click any territory to zoom directly into its Stock, Sales & Dispatch dashboard
+      <div class="w-full flex items-center justify-between px-4 py-1 bg-white/95 border-t border-purple-200/70 text-[10.5px] text-slate-500 z-[500] flex-shrink-0">
+        <span>GIS Coordinate View: Karnataka • Tamil Nadu • Kerala • Telangana • Andhra Pradesh</span>
+        <span>Click any depot marker to zoom into its Stock, Sales & Dispatch dashboard</span>
       </div>
     </div>
 
@@ -4405,31 +4328,28 @@
     let lastZoomOrigin = { x: 50, y: 50 };
     let activeBeamRafId = null;
 
-    const NODE_POSITIONS = [
-      { xPct: 6.67, yPct: 65.28 },
-      { xPct: 20.83, yPct: 34.72 },
-      { xPct: 35.00, yPct: 65.28 },
-      { xPct: 50.00, yPct: 34.72 },
-      { xPct: 65.00, yPct: 65.28 },
-      { xPct: 79.17, yPct: 34.72 },
-      { xPct: 93.33, yPct: 65.28 }
+    const DEPOT_GEO = [
+      { code: "IN7E", lat: 12.9716, lng: 77.5946, cardPos: [-138, -28] }, // 01 Bangalore
+      { code: "IN7Z", lat: 13.0827, lng: 80.2707, cardPos: [16, -24] },   // 02 Chennai
+      { code: "IN8V", lat: 9.9312,  lng: 76.2673, cardPos: [-142, -16] }, // 03 Cochin
+      { code: "IN7C", lat: 11.0168, lng: 76.9558, cardPos: [16, 4] },     // 04 Coimbatore
+      { code: "IN8R", lat: 15.3647, lng: 75.1240, cardPos: [-142, -26] }, // 05 Hubli
+      { code: "IN8Y", lat: 17.3850, lng: 78.4867, cardPos: [-68, -68] },  // 06 Hyderabad
+      { code: "IN7T", lat: 16.5062, lng: 80.6480, cardPos: [16, -22] }    // 07 Vijayawada
     ];
-
-    const SEGMENT_CURVES = [
-      { p0: {x: 80, y: 235}, p1: {x: 168.4, y: 235}, p2: {x: 161.6, y: 125}, p3: {x: 250, y: 125}, len: 230 },
-      { p0: {x: 250, y: 125}, p1: {x: 338.4, y: 125}, p2: {x: 331.6, y: 235}, p3: {x: 420, y: 235}, len: 230 },
-      { p0: {x: 420, y: 235}, p1: {x: 513.6, y: 235}, p2: {x: 506.4, y: 125}, p3: {x: 600, y: 125}, len: 230 },
-      { p0: {x: 600, y: 125}, p1: {x: 693.6, y: 125}, p2: {x: 686.4, y: 235}, p3: {x: 780, y: 235}, len: 230 },
-      { p0: {x: 780, y: 235}, p1: {x: 868.4, y: 235}, p2: {x: 861.6, y: 125}, p3: {x: 950, y: 125}, len: 230 },
-      { p0: {x: 950, y: 125}, p1: {x: 1038.4, y: 125}, p2: {x: 1031.6, y: 235}, p3: {x: 1120, y: 235}, len: 230 }
-    ];
+    const SOUTH_INDIA_BOUNDS = [[8.8, 73.8], [18.4, 82.2]];
+    let leafletMap = null;
+    let gisMarkers = [];
+    let gisRoutes = [];
+    let gisPulseMarker = null;
+    let gisPulseRaf = null;
 
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
       updateClock();
       setInterval(updateClock, 1000);
       initNavPills();
-      renderNetworkNodes();
+      initSouthIndiaMap();
       renderCurrentDashboard();
       updateTopSummary();
       startSlideshowTimer();
@@ -4520,79 +4440,125 @@
       }
     }
 
-    const MAP_TERRITORY_SHAPES = [
-      // 01 Bangalore: Detailed multi-vertex Karnataka-style GIS territory
-      "M22,28 L30,14 L42,18 L52,10 L62,22 L74,14 L82,28 L96,24 L108,34 L122,30 L132,46 L142,56 L130,68 L138,84 L126,98 L134,112 L116,122 L102,132 L86,126 L74,138 L58,128 L46,118 L30,124 L22,106 L32,90 L18,74 L28,58 L16,42 Z",
-      // 02 Chennai: Detailed North TN coastal territory with crinkly eastern coastline
-      "M38,20 L52,12 L68,18 L84,10 L102,14 L118,8 L132,20 L144,16 L148,34 L138,48 L146,64 L136,80 L144,98 L128,116 L112,130 L92,124 L76,136 L58,122 L42,110 L28,96 L36,78 L22,62 L32,44 Z",
-      // 03 Cochin: Slender NW-to-SE Kerala coastal strip with fine coastal indentations
-      "M28,8 L42,12 L52,24 L64,32 L72,46 L86,56 L94,72 L108,84 L116,102 L126,118 L118,136 L102,134 L92,120 L80,108 L70,94 L58,82 L48,66 L36,52 L28,34 L20,18 Z",
-      // 04 Coimbatore: Detailed Western Ghats / Kongu territory
-      "M18,32 L36,24 L48,14 L64,20 L78,10 L96,16 L114,12 L128,24 L144,20 L150,40 L138,56 L148,74 L136,92 L144,110 L124,124 L104,132 L86,122 L70,134 L54,120 L38,128 L26,108 L34,88 L18,70 L28,50 Z",
-      // 05 Hubli: Broad North Karnataka / Deccan plateau territory
-      "M24,24 L42,14 L60,18 L78,10 L98,16 L118,12 L136,20 L150,34 L140,54 L152,72 L140,92 L148,112 L126,126 L104,134 L82,124 L62,136 L44,122 L26,112 L18,92 L28,74 L16,54 L26,38 Z",
-      // 06 Hyderabad: Detailed Telangana polygonal Deccan territory
-      "M32,18 L52,10 L72,16 L94,8 L114,18 L136,16 L150,32 L142,52 L154,70 L140,90 L146,110 L124,126 L100,134 L76,124 L54,132 L36,116 L20,98 L28,76 L16,54 L28,36 Z",
-      // 07 Vijayawada: Detailed Coastal Andhra territory
-      "M18,46 L36,34 L52,24 L72,26 L88,14 L110,18 L132,12 L148,28 L154,50 L140,70 L146,92 L126,112 L106,128 L82,136 L60,124 L40,128 L24,106 L32,84 L16,66 Z"
-    ];
+    function _bezierLatLngs(p1, p2, bend = 0.22, steps = 28) {
+      const midLat = (p1[0] + p2[0]) / 2;
+      const midLng = (p1[1] + p2[1]) / 2;
+      const dLat = p2[0] - p1[0];
+      const dLng = p2[1] - p1[1];
+      const ctrl = [midLat - dLng * bend, midLng + dLat * bend];
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const mt = 1 - t;
+        pts.push([
+          mt * mt * p1[0] + 2 * mt * t * ctrl[0] + t * t * p2[0],
+          mt * mt * p1[1] + 2 * mt * t * ctrl[1] + t * t * p2[1]
+        ]);
+      }
+      return pts;
+    }
 
-    const MAP_TERRITORY_GRADIENTS = [
-      ["#2d7a4d", "#1b5432", "#133d24"], // 01 Bangalore: Deep Emerald
-      ["#2b78b8", "#184e82", "#0f365c"], // 02 Chennai: Coastal Blue
-      ["#288c7e", "#145c53", "#0c3d37"], // 03 Cochin: Deep Teal
-      ["#d48a41", "#a86220", "#7d4613"], // 04 Coimbatore: Ochre Amber
-      ["#b84537", "#85271d", "#5c1811"], // 05 Hubli: Terracotta Crimson
-      ["#bf8e42", "#8c6222", "#634313"], // 06 Hyderabad: Golden Bronze
-      ["#3b487d", "#222b54", "#151b38"]  // 07 Vijayawada: Deep Navy-Indigo
-    ];
+    function initSouthIndiaMap() {
+      const mapEl = document.getElementById('south-india-map');
+      if (!mapEl || typeof L === 'undefined') return;
+
+      leafletMap = L.map('south-india-map', {
+        zoomControl: false,
+        attributionControl: false,
+        dragging: true,
+        scrollWheelZoom: false,
+        doubleClickZoom: false
+      });
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        subdomains: 'abcd',
+        maxZoom: 14
+      }).addTo(leafletMap);
+
+      leafletMap.fitBounds(SOUTH_INDIA_BOUNDS, { padding: [24, 24] });
+
+      gisRoutes = [];
+      for (let i = 0; i < DEPOT_GEO.length - 1; i++) {
+        const g1 = DEPOT_GEO[i];
+        const g2 = DEPOT_GEO[i + 1];
+        const bend = (i % 2 === 0) ? 0.18 : -0.18;
+        const pts = _bezierLatLngs([g1.lat, g1.lng], [g2.lat, g2.lng], bend, 32);
+
+        const baseLine = L.polyline(pts, {
+          color: '#7136C8',
+          weight: 2,
+          opacity: 0.35,
+          dashArray: '5, 6',
+          interactive: false
+        }).addTo(leafletMap);
+
+        const activeLine = L.polyline(pts, {
+          color: '#0d9488',
+          weight: 2.5,
+          opacity: 0.0,
+          interactive: false
+        }).addTo(leafletMap);
+
+        gisRoutes.push({ pts, baseLine, activeLine });
+      }
+
+      gisPulseMarker = L.circleMarker([DEPOT_GEO[0].lat, DEPOT_GEO[0].lng], {
+        radius: 4.5,
+        color: '#ffffff',
+        weight: 1.5,
+        fillColor: '#0d9488',
+        fillOpacity: 0.95,
+        interactive: false
+      }).addTo(leafletMap);
+
+      renderNetworkNodes();
+    }
 
     function renderNetworkNodes() {
-      const container = document.getElementById('nodes-container');
-      if (!container) return;
-      container.innerHTML = '';
+      if (!leafletMap) return;
+      gisMarkers.forEach(m => leafletMap.removeLayer(m));
+      gisMarkers = [];
+
       DEPOTS_DATA.forEach((depot, idx) => {
-        const pos = NODE_POSITIONS[idx];
-        const shape = MAP_TERRITORY_SHAPES[idx % MAP_TERRITORY_SHAPES.length];
-        const [c1, c2, cBorder] = MAP_TERRITORY_GRADIENTS[idx % MAP_TERRITORY_GRADIENTS.length];
-        const shortName = depot.name.replace(' New DC', '').toUpperCase();
-        const nodeWrapper = document.createElement('div');
-        nodeWrapper.className = 'absolute flex flex-col items-center justify-center cursor-pointer group';
-        nodeWrapper.style.left = `${pos.xPct}%`;
-        nodeWrapper.style.top = `${pos.yPct}%`;
-        nodeWrapper.style.transform = 'translate(-50%, -50%)';
-        nodeWrapper.onclick = (e) => {
-          e.stopPropagation();
+        const geo = DEPOT_GEO[idx] || DEPOT_GEO[0];
+        const shortName = depot.name.replace(' New DC', '');
+        const utilPct = depot.currUtil.total;
+        const statusDot = utilPct >= 85 ? '#e11d48' : (utilPct >= 65 ? '#d97706' : '#0d9488');
+        const salesCr = (depot.salesAmountLakhs / 100).toFixed(1);
+        const [ox, oy] = geo.cardPos;
+
+        const iconHtml = `
+          <div style="position:relative; width:16px; height:16px;">
+            <div id="gis-pin-${idx}" class="mdlz-gis-pin" style="background: linear-gradient(135deg, #321078 0%, #7136C8 100%);"></div>
+            <div id="gis-card-${idx}" style="position:absolute; left:${ox}px; top:${oy}px; width:126px;"
+                 class="bg-white/95 backdrop-blur rounded-lg border border-purple-200/90 shadow-md px-2 py-1 pointer-events-auto transition-all duration-300">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10.5px] font-display font-extrabold text-[#21104F] truncate">0${depot.id} ${shortName}</span>
+                <span style="background:${statusDot};" class="w-2 h-2 rounded-full flex-shrink-0"></span>
+              </div>
+              <div class="flex items-center justify-between mt-0.5 font-mono text-[10px]">
+                <span class="font-bold text-[#7136C8]">${utilPct}% Util</span>
+                <span class="font-extrabold text-slate-800">₹${salesCr}Cr</span>
+              </div>
+            </div>
+          </div>`;
+
+        const marker = L.marker([geo.lat, geo.lng], {
+          icon: L.divIcon({
+            className: '',
+            html: iconHtml,
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+          })
+        }).addTo(leafletMap);
+
+        marker.on('click', () => {
           currentDepotIndex = idx;
           openDepotView(idx);
-        };
-        nodeWrapper.innerHTML = `
-          <div id="node-ring-${idx}" class="hidden pointer-events-none"></div>
-          <div id="node-circle-${idx}" class="relative w-[256px] h-[208px] flex flex-col items-center justify-center transition-all duration-500 hover:scale-105 drop-shadow-2xl">
-            <svg viewBox="0 0 170 144" class="absolute inset-0 w-full h-full overflow-visible pointer-events-none">
-              <defs>
-                <radialGradient id="terrGrad-${idx}" cx="40%" cy="35%" r="70%">
-                  <stop offset="0%" stop-color="${c1}" />
-                  <stop offset="100%" stop-color="${c2}" />
-                </radialGradient>
-              </defs>
-              <path d="${shape}" fill="rgba(15,23,42,0.22)" transform="translate(3,6)" />
-              <path id="node-path-${idx}" d="${shape}" fill="url(#terrGrad-${idx})" stroke="${cBorder}" stroke-width="2.2" stroke-linejoin="round" />
-              <path d="M36,42 L84,58 L126,48 M54,88 L98,74 L122,98 M76,22 L84,118" stroke="rgba(255,255,255,0.24)" stroke-width="0.85" fill="none" />
-            </svg>
-            <div class="relative z-10 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
-              <svg class="w-4 h-4 text-white drop-shadow mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"/>
-                <circle cx="12" cy="11" r="2.2" fill="currentColor"/>
-              </svg>
-              <span id="node-label-${idx}" class="text-sm sm:text-base font-display font-black text-white tracking-wide leading-tight drop-shadow">${shortName}</span>
-              <span id="node-badge-${idx}" class="text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full mt-1 bg-black/25 text-white border border-white/60 shadow-sm">${depot.currUtil.total}% Util</span>
-              <span class="text-xs font-mono font-extrabold text-white/95 mt-0.5 drop-shadow">₹${(depot.salesAmountLakhs / 100).toFixed(1)} Cr</span>
-            </div>
-          </div>
-        `;
-        container.appendChild(nodeWrapper);
+        });
+        gisMarkers.push(marker);
       });
+
       updateActiveNodeHighlight();
     }
 
@@ -4601,54 +4567,43 @@
       if (targetEl && DEPOTS_DATA[currentDepotIndex]) {
         targetEl.innerText = `0${DEPOTS_DATA[currentDepotIndex].id} ${DEPOTS_DATA[currentDepotIndex].name.replace(' New DC', '')}`;
       }
-      DEPOTS_DATA.forEach((d, idx) => {
-        const circle = document.getElementById(`node-circle-${idx}`);
-        const path = document.getElementById(`node-path-${idx}`);
-        const badge = document.getElementById(`node-badge-${idx}`);
-        const [, , cBorder] = MAP_TERRITORY_GRADIENTS[idx % MAP_TERRITORY_GRADIENTS.length];
+
+      DEPOTS_DATA.forEach((_, idx) => {
+        const pin = document.getElementById(`gis-pin-${idx}`);
+        const card = document.getElementById(`gis-card-${idx}`);
         const isCurrent = idx === currentDepotIndex;
-        const isReached = idx < currentDepotIndex;
-        if (!circle) return;
-        if (isCurrent) {
-          circle.className = 'relative w-[256px] h-[208px] flex flex-col items-center justify-center transition-all duration-500 scale-110 drop-shadow-2xl z-20';
-          if (path) { path.setAttribute('stroke', '#ffffff'); path.setAttribute('stroke-width', '3.5'); }
-          if (badge) { badge.className = 'text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full mt-1 bg-white text-slate-900 shadow-sm'; badge.innerText = `${d.currUtil.total}% Util`; }
-        } else if (isReached) {
-          circle.className = 'relative w-[256px] h-[208px] flex flex-col items-center justify-center transition-all duration-500 hover:scale-105 drop-shadow-xl opacity-95';
-          if (path) { path.setAttribute('stroke', cBorder); path.setAttribute('stroke-width', '2.5'); }
-          if (badge) { badge.className = 'text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full mt-1 bg-black/30 text-emerald-200 border border-emerald-300/70'; badge.innerText = `✓ ${d.currUtil.total}%`; }
-        } else {
-          circle.className = 'relative w-[256px] h-[208px] flex flex-col items-center justify-center transition-all duration-500 hover:scale-105 drop-shadow-xl opacity-95';
-          if (path) { path.setAttribute('stroke', cBorder); path.setAttribute('stroke-width', '2.2'); }
-          if (badge) { badge.className = 'text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full mt-1 bg-black/25 text-white border border-white/60'; badge.innerText = `${d.currUtil.total}% Util`; }
+        if (pin) pin.classList.toggle('active', isCurrent);
+        if (card) {
+          card.style.borderColor = isCurrent ? '#321078' : 'rgba(113,54,200,0.3)';
+          card.style.boxShadow = isCurrent ? '0 8px 20px rgba(50,16,120,0.28)' : '0 2px 8px rgba(15,23,42,0.12)';
+          card.style.transform = isCurrent ? 'scale(1.06)' : 'scale(1)';
         }
       });
-      updateTimelineSegments();
+
+      gisRoutes.forEach((rt, idx) => {
+        const isReached = idx < currentDepotIndex;
+        rt.activeLine.setStyle({ opacity: isReached ? 0.85 : 0.0 });
+        rt.baseLine.setStyle({ opacity: isReached ? 0.0 : 0.45 });
+      });
+
+      startRoutePulse(Math.min(currentDepotIndex, Math.max(0, gisRoutes.length - 1)));
     }
 
-    function getDepotTransformOrigin(depotIdx) {
-      const container = document.getElementById('pipeline-container');
-      const circle = document.getElementById(`node-circle-${depotIdx}`);
-      if (container && circle) {
-        const contRect = container.getBoundingClientRect();
-        const circRect = circle.getBoundingClientRect();
-        if (contRect.width > 0 && contRect.height > 0) {
-          return {
-            x: (((circRect.left + circRect.width / 2 - contRect.left) / contRect.width) * 100).toFixed(2),
-            y: (((circRect.top + circRect.height / 2 - contRect.top) / contRect.height) * 100).toFixed(2)
-          };
-        }
+    function startRoutePulse(routeIdx) {
+      if (gisPulseRaf) { cancelAnimationFrame(gisPulseRaf); gisPulseRaf = null; }
+      const rt = gisRoutes[routeIdx];
+      if (!rt || !gisPulseMarker) return;
+      let start = null;
+      const dur = 2400;
+      function tick(ts) {
+        if (currentStage !== 'network') return;
+        if (!start) start = ts;
+        const t = ((ts - start) % dur) / dur;
+        const idx = Math.min(rt.pts.length - 1, Math.floor(t * (rt.pts.length - 1)));
+        gisPulseMarker.setLatLng(rt.pts[idx]);
+        gisPulseRaf = requestAnimationFrame(tick);
       }
-      const pos = NODE_POSITIONS[depotIdx] || NODE_POSITIONS[0];
-      return { x: pos.xPct.toFixed(2), y: pos.yPct.toFixed(2) };
-    }
-
-    function getCubicBezierPoint(curve, t) {
-      const mt = 1 - t;
-      return {
-        x: mt*mt*mt*curve.p0.x + 3*mt*mt*t*curve.p1.x + 3*mt*t*t*curve.p2.x + t*t*t*curve.p3.x,
-        y: mt*mt*mt*curve.p0.y + 3*mt*mt*t*curve.p1.y + 3*mt*t*t*curve.p2.y + t*t*t*curve.p3.y
-      };
+      gisPulseRaf = requestAnimationFrame(tick);
     }
 
     function jumpToOverview() {
@@ -4673,24 +4628,17 @@
 
       const netView = document.getElementById('view-network');
       const dashView = document.getElementById('view-dashboard');
-      const pipeCont = document.getElementById('pipeline-container');
-
       const wasOnNetwork = netView && !netView.classList.contains('hidden');
       currentStage = 'depot';
 
-      if (wasOnNetwork && pipeCont) {
-        const origin = getDepotTransformOrigin(currentDepotIndex);
-        lastZoomOrigin = origin;
-        pipeCont.style.transformOrigin = `${origin.x}% ${origin.y}%`;
-        pipeCont.classList.remove('zooming-out-start', 'zooming-out-end');
-        pipeCont.classList.add('zooming-in');
+      if (wasOnNetwork && leafletMap) {
+        const geo = DEPOT_GEO[currentDepotIndex] || DEPOT_GEO[0];
+        updateActiveNodeHighlight();
+        leafletMap.flyTo([geo.lat, geo.lng], 8.2, { duration: 1.35, easeLinearity: 0.25 });
 
         setTimeout(() => {
           netView.classList.add('hidden');
           netView.classList.remove('flex');
-          pipeCont.classList.remove('zooming-in');
-          pipeCont.style.transformOrigin = '50% 50%';
-
           dashView.classList.remove('hidden', 'zoom-leave-out');
           dashView.classList.add('grid', 'zoom-land-in');
           renderCurrentDashboard();
@@ -4699,8 +4647,8 @@
             dashView.classList.remove('zoom-land-in');
             isTransitioning = false;
             startSlideshowTimer();
-          }, 700);
-        }, 1450);
+          }, 600);
+        }, 1350);
       } else {
         netView.classList.add('hidden');
         netView.classList.remove('flex');
@@ -4723,111 +4671,51 @@
 
       const netView = document.getElementById('view-network');
       const dashView = document.getElementById('view-dashboard');
-      const pipeCont = document.getElementById('pipeline-container');
-
       const wasOnDash = dashView && !dashView.classList.contains('hidden');
+
+      const showMapAndAdvance = () => {
+        netView.classList.remove('hidden');
+        netView.classList.add('flex');
+        if (leafletMap) {
+          leafletMap.invalidateSize();
+          leafletMap.fitBounds(SOUTH_INDIA_BOUNDS, { padding: [24, 24], animate: true, duration: 0.8 });
+        }
+        updateActiveNodeHighlight();
+        updateStageButtons();
+
+        if (isAutoCycle) {
+          setTimeout(() => animateAdvanceToNextDepot(), 850);
+        } else {
+          isTransitioning = false;
+          startSlideshowTimer();
+        }
+      };
+
       if (wasOnDash) {
         dashView.classList.remove('zoom-land-in');
         dashView.classList.add('zoom-leave-out');
         setTimeout(() => {
           dashView.classList.add('hidden');
           dashView.classList.remove('grid', 'zoom-leave-out');
-
-          netView.classList.remove('hidden');
-          netView.classList.add('flex');
-          updateActiveNodeHighlight();
-          updateStageButtons();
-
-          const origin = getDepotTransformOrigin(currentDepotIndex) || lastZoomOrigin;
-          if (pipeCont) {
-            pipeCont.style.transformOrigin = `${origin.x}% ${origin.y}%`;
-            pipeCont.classList.remove('zooming-in', 'zooming-out-end');
-            pipeCont.classList.add('zooming-out-start');
-            void pipeCont.offsetWidth;
-            pipeCont.classList.remove('zooming-out-start');
-            pipeCont.classList.add('zooming-out-end');
-          }
-
-          setTimeout(() => {
-            if (pipeCont) {
-              pipeCont.classList.remove('zooming-out-end');
-              pipeCont.style.transformOrigin = '50% 50%';
-            }
-            if (isAutoCycle) {
-              setTimeout(() => animateAdvanceToNextDepot(), 500);
-            } else {
-              isTransitioning = false;
-              startSlideshowTimer();
-            }
-          }, 650);
+          showMapAndAdvance();
         }, 280);
       } else {
-        netView.classList.remove('hidden');
-        netView.classList.add('flex');
-        updateActiveNodeHighlight();
-        updateStageButtons();
-        isTransitioning = false;
-        startSlideshowTimer();
+        showMapAndAdvance();
       }
     }
 
     function animateAdvanceToNextDepot() {
-      if (activeBeamRafId) { cancelAnimationFrame(activeBeamRafId); activeBeamRafId = null; }
-      isTransitioning = true;
-      const fromIdx = currentDepotIndex;
-      const toIdx = currentDepotIndex + 1;
-
-      if (toIdx >= DEPOTS_DATA.length) {
+      const nextIdx = currentDepotIndex + 1;
+      if (nextIdx >= DEPOTS_DATA.length) {
         isTransitioning = false;
         currentDepotIndex = 0;
         jumpToOverview();
         return;
       }
-
-      const curve = SEGMENT_CURVES[fromIdx] || SEGMENT_CURVES[0];
-      const glow = document.getElementById(`seg-${fromIdx}-glow`);
-      const tube = document.getElementById(`seg-${fromIdx}-tube`);
-      const pulse = document.getElementById(`seg-${fromIdx}-pulse`);
-      const bg = document.getElementById(`seg-${fromIdx}-bg`);
-      const dotted = document.getElementById(`seg-${fromIdx}-dotted`);
-      const tGlow = document.getElementById('tracer-glow');
-      const tOrb = document.getElementById('tracer-orb');
-      const tCore = document.getElementById('tracer-core');
-      const len = curve.len;
-
-      if (glow) { glow.classList.remove('hidden'); glow.style.strokeDasharray = `${len}`; glow.style.strokeDashoffset = `${len}`; }
-      if (tube) { tube.classList.remove('hidden'); tube.style.strokeDasharray = `${len}`; tube.style.strokeDashoffset = `${len}`; }
-      if (pulse) pulse.classList.add('hidden');
-      [tGlow, tOrb, tCore].forEach(el => { if (el) { el.setAttribute('cx', curve.p0.x); el.setAttribute('cy', curve.p0.y); el.classList.remove('hidden'); } });
-
-      const startTime = performance.now();
-      const duration = 900;
-      function step(now) {
-        const p = Math.min(1, (now - startTime) / duration);
-        const ease = p < 0.5 ? 4*p*p*p : 1 - Math.pow(-2*p + 2, 3)/2;
-        const offset = len * (1 - ease);
-        if (tube) tube.style.strokeDashoffset = `${offset}`;
-        if (glow) glow.style.strokeDashoffset = `${offset}`;
-        const pt = getCubicBezierPoint(curve, ease);
-        [tGlow, tOrb, tCore].forEach(el => { if (el) { el.setAttribute('cx', pt.x); el.setAttribute('cy', pt.y); } });
-
-        if (p < 1) {
-          activeBeamRafId = requestAnimationFrame(step);
-        } else {
-          activeBeamRafId = null;
-          [tGlow, tOrb, tCore].forEach(el => el && el.classList.add('hidden'));
-          if (bg) bg.classList.add('hidden');
-          if (dotted) dotted.classList.add('hidden');
-          if (pulse) pulse.classList.remove('hidden');
-          if (tube) { tube.style.strokeDasharray = ''; tube.style.strokeDashoffset = ''; }
-          if (glow) { glow.style.strokeDasharray = ''; glow.style.strokeDashoffset = ''; }
-          currentDepotIndex = toIdx;
-          updateActiveNodeHighlight();
-          isTransitioning = false;
-          startSlideshowTimer();
-        }
-      }
-      activeBeamRafId = requestAnimationFrame(step);
+      currentDepotIndex = nextIdx;
+      updateActiveNodeHighlight();
+      isTransitioning = false;
+      startSlideshowTimer();
     }
 
     // =========================================================================
