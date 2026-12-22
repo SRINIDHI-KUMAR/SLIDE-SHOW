@@ -4951,39 +4951,59 @@
       const currLen = (currPct / 100) * circPie;
       const sitLen = (sitPct / 100) * circPie;
 
-      document.getElementById('col1-pie-title').innerText = isOverall ? 'South WH Utilization Pie' : `${shortName} Utilization Pie`;
+      const peakDep = [...DEPOTS_DATA].sort((a, b) => b.combUtil.total - a.combUtil.total)[0];
+      const lowDep = [...DEPOTS_DATA].sort((a, b) => a.combUtil.total - b.combUtil.total)[0];
+      const utilInsights = isOverall ? [
+        `<b>Peak Load:</b> ${peakDep.name.replace(' New DC','')} at <b>${peakDep.combUtil.total}%</b> Comb (REF ${peakDep.combUtil.ref}%)`,
+        `<b>Free Capacity:</b> ${lowDep.name.replace(' New DC','')} at <b>${lowDep.combUtil.total}%</b> Comb (${(100 - lowDep.combUtil.total).toFixed(1)}% free)`,
+        `<b>SIT Impact:</b> +<b>${su.total}%</b> space from ${data.sitTons.total.toLocaleString()} T in-transit`,
+        `<b>REF vs DRY:</b> REF <b>${cu.ref}%</b> Curr vs DRY <b>${cu.dry}%</b> Curr`
+      ] : [
+        `<b>REF Space:</b> <b>${cu.ref}%</b> Curr → <b>${co.ref}%</b> Comb (${co.ref >= 85 ? 'Critical' : co.ref >= 65 ? 'High' : 'Normal'})`,
+        `<b>DRY Space:</b> <b>${cu.dry}%</b> Curr → <b>${co.dry}%</b> Comb (${co.dry >= 85 ? 'Critical' : co.dry >= 65 ? 'High' : 'Normal'})`,
+        `<b>SIT Impact:</b> +<b>${su.total}%</b> buffer (${data.sitTons.total} T / ${data.sitCases.total.toLocaleString()} Cs)`,
+        `<b>Headroom:</b> <b>${freePct}%</b> free space (${co.total >= 85 ? 'Prioritize dispatch' : 'Balanced capacity'})`
+      ];
+
+      document.getElementById('col1-pie-title').innerText = isOverall ? 'South WH Utilization & Insights' : `${shortName} WH Utilization & Insights`;
       document.getElementById('col1-pie-sub').innerText = `Combined: ${co.total}%`;
+      document.getElementById('col1-pie-body').className = 'flex-1 min-h-0 p-2 flex flex-col justify-between gap-2 overflow-hidden';
       document.getElementById('col1-pie-body').innerHTML = `
-        <div class="relative w-24 h-24 flex-shrink-0 flex items-center justify-center">
-          <svg viewBox="0 0 110 110" class="w-full h-full -rotate-90">
-            <circle cx="55" cy="55" r="42" fill="none" stroke="#ede9fe" stroke-width="18" />
-            <circle cx="55" cy="55" r="42" fill="none" stroke="#5b21b6" stroke-width="18"
-              stroke-dasharray="${currLen.toFixed(1)} ${circPie}" stroke-dashoffset="0" />
-            <circle cx="55" cy="55" r="42" fill="none" stroke="#a855f7" stroke-width="18"
-              stroke-dasharray="${sitLen.toFixed(1)} ${circPie}" stroke-dashoffset="${(-currLen).toFixed(1)}" />
-          </svg>
-          <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-            <span class="text-xs font-black text-purple-950 font-mono">${co.total}%</span>
-            <span class="text-[8px] font-bold text-slate-500 uppercase">Comb</span>
+        <div class="flex items-center justify-between gap-3 flex-shrink-0">
+          <div class="relative w-28 h-28 flex-shrink-0 flex items-center justify-center">
+            <svg viewBox="0 0 110 110" class="w-full h-full -rotate-90">
+              <circle cx="55" cy="55" r="42" fill="none" stroke="#ede9fe" stroke-width="18" />
+              <circle cx="55" cy="55" r="42" fill="none" stroke="#5b21b6" stroke-width="18"
+                stroke-dasharray="${currLen.toFixed(1)} ${circPie}" stroke-dashoffset="0" />
+              <circle cx="55" cy="55" r="42" fill="none" stroke="#a855f7" stroke-width="18"
+                stroke-dasharray="${sitLen.toFixed(1)} ${circPie}" stroke-dashoffset="${(-currLen).toFixed(1)}" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+              <span class="text-sm font-black text-purple-950 font-mono">${co.total}%</span>
+              <span class="text-[8.5px] font-bold text-slate-500 uppercase">Comb</span>
+            </div>
+          </div>
+          <div class="flex-1 grid grid-cols-2 gap-1.5 text-xs font-mono">
+            <div class="flex items-center justify-between bg-purple-50 px-2 py-1.5 rounded border border-purple-200">
+              <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-purple-800"></span>Curr</span>
+              <b class="text-purple-950 font-black">${cu.total}%</b>
+            </div>
+            <div class="flex items-center justify-between bg-fuchsia-50 px-2 py-1.5 rounded border border-fuchsia-200">
+              <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-purple-500"></span>SIT</span>
+              <b class="text-purple-900 font-black">${su.total}%</b>
+            </div>
+            <div class="flex items-center justify-between bg-indigo-50 px-2 py-1.5 rounded border border-indigo-200">
+              <span class="font-sans font-bold text-indigo-900">REF</span>
+              <b class="text-indigo-950 font-black">${cu.ref}%</b>
+            </div>
+            <div class="flex items-center justify-between bg-slate-50 px-2 py-1.5 rounded border border-slate-200">
+              <span class="font-sans font-bold text-slate-700">Free</span>
+              <b class="text-slate-800 font-black">${freePct}%</b>
+            </div>
           </div>
         </div>
-        <div class="flex-1 grid grid-cols-2 gap-1 text-[11px] font-mono">
-          <div class="flex items-center justify-between bg-purple-50 px-2 py-1 rounded border border-purple-200">
-            <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2 h-2 rounded-sm bg-purple-800"></span>Curr</span>
-            <b class="text-purple-950 font-black">${cu.total}%</b>
-          </div>
-          <div class="flex items-center justify-between bg-fuchsia-50 px-2 py-1 rounded border border-fuchsia-200">
-            <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2 h-2 rounded-sm bg-purple-500"></span>SIT</span>
-            <b class="text-purple-900 font-black">${su.total}%</b>
-          </div>
-          <div class="flex items-center justify-between bg-indigo-50 px-2 py-1 rounded border border-indigo-200">
-            <span class="font-sans font-bold text-indigo-900">REF</span>
-            <b class="text-indigo-950 font-black">${cu.ref}%</b>
-          </div>
-          <div class="flex items-center justify-between bg-slate-50 px-2 py-1 rounded border border-slate-200">
-            <span class="font-sans font-bold text-slate-700">Free</span>
-            <b class="text-slate-800 font-black">${freePct}%</b>
-          </div>
+        <div class="flex-1 min-h-0 rounded-lg bg-purple-50/75 border border-purple-200 px-2.5 py-1.5 flex flex-col justify-around text-[11.5px] text-slate-800">
+          ${utilInsights.map(t => `<div class="flex items-start gap-1.5"><span class="text-purple-700 font-black">▸</span><span>${t}</span></div>`).join('')}
         </div>`;
 
       // Column 2: 3-Column BSM -> ASM Sales & Cases (DESCENDING)
