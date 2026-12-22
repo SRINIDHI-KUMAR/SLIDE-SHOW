@@ -4909,57 +4909,91 @@
 
       const peakDep = [...DEPOTS_DATA].sort((a, b) => b.combUtil.total - a.combUtil.total)[0];
       const lowDep = [...DEPOTS_DATA].sort((a, b) => a.combUtil.total - b.combUtil.total)[0];
-      const utilInsights = isOverall ? [
-        `<b>Peak Load:</b> ${peakDep.name.replace(' New DC','')} at <b>${peakDep.combUtil.total}%</b> Comb (REF ${peakDep.combUtil.ref}%)`,
-        `<b>Lowest Load:</b> ${lowDep.name.replace(' New DC','')} at <b>${lowDep.combUtil.total}%</b> Comb (DRY ${lowDep.combUtil.dry}%)`,
-        `<b>SIT Impact:</b> +<b>${su.total}%</b> space from ${data.sitTons.total.toLocaleString()} T in-transit`,
-        `<b>REF vs DRY:</b> REF <b>${cu.ref}%</b> Curr vs DRY <b>${cu.dry}%</b> Curr`
+      const utilBadge = (v) => v >= 85
+        ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 uppercase">Critical</span>'
+        : v >= 65
+          ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200 uppercase">High</span>'
+          : '<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-emerald-100 text-emerald-700 border border-emerald-200 uppercase">Normal</span>';
+
+      const refCurrW = Math.min(100, Number(cu.ref) || 0);
+      const refSitW = Math.max(0, Math.min(100 - refCurrW, Number(su.ref) || 0));
+      const dryCurrW = Math.min(100, Number(cu.dry) || 0);
+      const drySitW = Math.max(0, Math.min(100 - dryCurrW, Number(su.dry) || 0));
+
+      const insightCards = isOverall ? [
+        { lbl: 'Current Stock', val: `${cu.total}%`, sub: `${data.currTons.total.toLocaleString()} T • REF ${cu.ref}% | DRY ${cu.dry}%`, cls: 'from-purple-100/90 to-white border-purple-200 text-purple-950', dot: 'bg-purple-700' },
+        { lbl: 'SIT Incoming', val: `+${su.total}%`, sub: `${data.sitTons.total.toLocaleString()} T / ${data.sitCases.total.toLocaleString()} Cs`, cls: 'from-teal-100/80 to-white border-teal-200 text-teal-950', dot: 'bg-teal-600' },
+        { lbl: 'Peak Depot Load', val: `${peakDep.combUtil.total}%`, sub: `${peakDep.name.replace(' New DC','')} (REF ${peakDep.combUtil.ref}%)`, cls: 'from-rose-50 to-white border-rose-200 text-rose-900', dot: 'bg-rose-600' },
+        { lbl: 'Lowest Depot Load', val: `${lowDep.combUtil.total}%`, sub: `${lowDep.name.replace(' New DC','')} (DRY ${lowDep.combUtil.dry}%)`, cls: 'from-emerald-50 to-white border-emerald-200 text-emerald-900', dot: 'bg-emerald-600' }
       ] : [
-        `<b>REF Space:</b> <b>${cu.ref}%</b> Curr → <b>${co.ref}%</b> Comb (${co.ref >= 85 ? 'Critical' : co.ref >= 65 ? 'High' : 'Normal'})`,
-        `<b>DRY Space:</b> <b>${cu.dry}%</b> Curr → <b>${co.dry}%</b> Comb (${co.dry >= 85 ? 'Critical' : co.dry >= 65 ? 'High' : 'Normal'})`,
-        `<b>SIT Impact:</b> +<b>${su.total}%</b> incoming (${data.sitTons.total} T / ${data.sitCases.total.toLocaleString()} Cs)`,
-        `<b>Total Util:</b> <b>${co.total}%</b> Comb (${cu.total}% Current + ${su.total}% SIT)`
+        { lbl: 'Current Stock', val: `${cu.total}%`, sub: `${data.currTons.total.toLocaleString()} T on hand`, cls: 'from-purple-100/90 to-white border-purple-200 text-purple-950', dot: 'bg-purple-700' },
+        { lbl: 'SIT Incoming', val: `+${su.total}%`, sub: `${data.sitTons.total.toLocaleString()} T / ${data.sitCases.total.toLocaleString()} Cs`, cls: 'from-teal-100/80 to-white border-teal-200 text-teal-950', dot: 'bg-teal-600' },
+        { lbl: 'REF Combined', val: `${co.ref}%`, sub: `${cu.ref}% Curr + ${su.ref}% SIT`, cls: co.ref >= 85 ? 'from-rose-50 to-white border-rose-200 text-rose-900' : 'from-indigo-50 to-white border-indigo-200 text-indigo-950', dot: co.ref >= 85 ? 'bg-rose-600' : 'bg-indigo-600' },
+        { lbl: 'DRY Combined', val: `${co.dry}%`, sub: `${cu.dry}% Curr + ${su.dry}% SIT`, cls: co.dry >= 85 ? 'from-amber-50 to-white border-amber-200 text-amber-900' : 'from-sky-50 to-white border-sky-200 text-sky-950', dot: co.dry >= 85 ? 'bg-amber-500' : 'bg-sky-600' }
       ];
 
       document.getElementById('col1-pie-title').innerText = isOverall ? 'South WH Utilization & Insights' : `${shortName} WH Utilization & Insights`;
       document.getElementById('col1-pie-sub').innerText = `Combined: ${co.total}%`;
       document.getElementById('col1-pie-body').className = 'flex-1 min-h-0 p-2 flex flex-col justify-between gap-2 overflow-hidden';
       document.getElementById('col1-pie-body').innerHTML = `
-        <div class="flex items-center justify-between gap-3 flex-shrink-0">
+        <div class="flex items-center gap-3 flex-shrink-0">
           <div class="relative w-28 h-28 flex-shrink-0 flex items-center justify-center">
-            <svg viewBox="0 0 110 110" class="w-full h-full -rotate-90">
-              <circle cx="55" cy="55" r="42" fill="none" stroke="#ede9fe" stroke-width="18" />
-              <circle cx="55" cy="55" r="42" fill="none" stroke="#5b21b6" stroke-width="18"
+            <svg viewBox="0 0 110 110" class="w-full h-full -rotate-90 drop-shadow-sm">
+              <circle cx="55" cy="55" r="42" fill="none" stroke="#ede9fe" stroke-width="16" />
+              <circle cx="55" cy="55" r="42" fill="none" stroke="#5b21b6" stroke-width="16" stroke-linecap="round"
                 stroke-dasharray="${currLen.toFixed(1)} ${circPie}" stroke-dashoffset="0" />
-              <circle cx="55" cy="55" r="42" fill="none" stroke="#0d9488" stroke-width="18"
+              <circle cx="55" cy="55" r="42" fill="none" stroke="#0d9488" stroke-width="16"
                 stroke-dasharray="${sitLen.toFixed(1)} ${circPie}" stroke-dashoffset="${(-currLen).toFixed(1)}" />
             </svg>
             <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-              <span class="text-sm font-black text-purple-950 font-mono">${co.total}%</span>
-              <span class="text-[8.5px] font-bold text-slate-500 uppercase">Comb</span>
+              <span class="text-base font-black text-purple-950 font-mono leading-none">${co.total}%</span>
+              <span class="text-[8.5px] font-extrabold text-slate-500 uppercase tracking-wider mt-0.5">Combined</span>
             </div>
           </div>
-          <div class="flex-1 grid grid-cols-2 gap-1.5 text-[11.5px] font-mono">
-            <div class="flex items-center justify-between bg-purple-50 px-2 py-1.5 rounded border border-purple-200">
-              <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-purple-800 flex-shrink-0"></span>Current Stock</span>
-              <b class="text-purple-950 font-black">${cu.total}%</b>
+          <div class="flex-1 flex flex-col gap-1.5">
+            <div class="rounded-lg bg-gradient-to-r from-indigo-50/90 to-white border border-indigo-200 px-2.5 py-1.5">
+              <div class="flex items-center justify-between text-[11px] mb-1">
+                <span class="font-extrabold text-indigo-950">REF (Chilled)</span>
+                <div class="flex items-center gap-1.5 font-mono">
+                  <span class="font-black text-indigo-950">${co.ref}%</span>
+                  ${utilBadge(co.ref)}
+                </div>
+              </div>
+              <div class="w-full h-2 rounded-full bg-indigo-100 overflow-hidden flex">
+                <div class="h-full bg-purple-700" style="width:${refCurrW}%"></div>
+                <div class="h-full bg-teal-500" style="width:${refSitW}%"></div>
+              </div>
+              <div class="flex justify-between text-[9.5px] font-mono font-bold text-slate-500 mt-0.5">
+                <span>Curr: ${cu.ref}%</span><span>SIT: +${su.ref}%</span>
+              </div>
             </div>
-            <div class="flex items-center justify-between bg-teal-50 px-2 py-1.5 rounded border border-teal-200">
-              <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-teal-600 flex-shrink-0"></span>SIT Incoming</span>
-              <b class="text-teal-900 font-black">${su.total}%</b>
-            </div>
-            <div class="flex items-center justify-between bg-indigo-50 px-2 py-1.5 rounded border border-indigo-200">
-              <span class="font-sans font-bold text-indigo-900">REF Util</span>
-              <b class="text-indigo-950 font-black">${co.ref}%</b>
-            </div>
-            <div class="flex items-center justify-between bg-sky-50 px-2 py-1.5 rounded border border-sky-200">
-              <span class="font-sans font-bold text-sky-900">DRY Util</span>
-              <b class="text-sky-950 font-black">${co.dry}%</b>
+            <div class="rounded-lg bg-gradient-to-r from-sky-50/90 to-white border border-sky-200 px-2.5 py-1.5">
+              <div class="flex items-center justify-between text-[11px] mb-1">
+                <span class="font-extrabold text-sky-950">DRY (Ambient)</span>
+                <div class="flex items-center gap-1.5 font-mono">
+                  <span class="font-black text-sky-950">${co.dry}%</span>
+                  ${utilBadge(co.dry)}
+                </div>
+              </div>
+              <div class="w-full h-2 rounded-full bg-sky-100 overflow-hidden flex">
+                <div class="h-full bg-purple-700" style="width:${dryCurrW}%"></div>
+                <div class="h-full bg-teal-500" style="width:${drySitW}%"></div>
+              </div>
+              <div class="flex justify-between text-[9.5px] font-mono font-bold text-slate-500 mt-0.5">
+                <span>Curr: ${cu.dry}%</span><span>SIT: +${su.dry}%</span>
+              </div>
             </div>
           </div>
         </div>
-        <div class="flex-1 min-h-0 rounded-lg bg-purple-50/75 border border-purple-200 px-2.5 py-1.5 flex flex-col justify-around text-[11.5px] text-slate-800">
-          ${utilInsights.map(t => `<div class="flex items-start gap-1.5"><span class="text-purple-700 font-black">▸</span><span>${t}</span></div>`).join('')}
+        <div class="flex-1 min-h-0 grid grid-cols-2 gap-1.5">
+          ${insightCards.map(c => `
+            <div class="rounded-lg border bg-gradient-to-br ${c.cls} px-2.5 py-1.5 flex flex-col justify-center shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide opacity-85"><span class="w-2 h-2 rounded-full ${c.dot}"></span>${c.lbl}</span>
+                <span class="text-sm font-black font-mono leading-none">${c.val}</span>
+              </div>
+              <div class="text-[10.5px] font-mono font-bold opacity-80 truncate mt-0.5">${c.sub}</div>
+            </div>`).join('')}
         </div>`;
 
       // Column 2: 3-Column BSM -> ASM Sales & Cases (DESCENDING)
