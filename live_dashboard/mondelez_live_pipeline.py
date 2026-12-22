@@ -217,10 +217,9 @@ class MondelezLivePipeline:
     # STEP 2: SAP SALES DUMP & E-WAY BILL DUMP (LOCAL FILE OR LIVE SAP)
     # -----------------------------------------------------------------------
     def fetch_sap_sales_and_ewb(self):
-        today_str = datetime.datetime.now().strftime("%d-%m-%Y")
         today_dot = datetime.datetime.now().strftime("%d.%m.%Y")
-        sales_path = self.sales_file or os.path.join(DUMPS_DIR, f"Sales_Dump_{today_str}.xls")
-        eway_path = self.eway_file or os.path.join(DUMPS_DIR, f"eway_dump_{today_dot}.xls")
+        sales_path = self.sales_file or os.path.join(DUMPS_DIR, f"sales_{today_dot}.xls")
+        eway_path = self.eway_file or os.path.join(DUMPS_DIR, f"eway_{today_dot}.XLSX")
 
         if self.sales_file:
             if not os.path.exists(sales_path):
@@ -391,7 +390,7 @@ class MondelezLivePipeline:
 
     def _parse_eway_dump(self, filepath):
         """
-        Parse SAP ZEWAY_TOOL export (handles suppressed repeated Plant cells in SAP ALV export)
+        Parse SAP ZEWAY_TOOL export (.XLSX from &XXL export OR tab-delimited text)
         and align to EWB Dump sheet Cols A..AA (27 cols) so:
           Col B (idx 1)  = Plant
           Col C (idx 2)  = SAP document No.
@@ -400,6 +399,43 @@ class MondelezLivePipeline:
           Col M (idx 12) = EWB Date
         """
         parsed = []
+        # 1. Try real Excel .XLSX (from SAP &MB_EXPORT -> &XXL)
+        if filepath.lower().endswith((".xlsx", ".xlsm")):
+            try:
+                import openpyxl
+                wb_e = openpyxl.load_workbook(filepath, read_only=True, data_only=True)
+                ws_e = wb_e.active
+                hdr = None
+                for i, r in enumerate(ws_e.iter_rows(values_only=True)):
+                    if i == 0:
+                        hdr = [str(c or "").strip().lower() for c in r]
+                        continue
+                    vals = list(r)
+                    if not any(vals):
+                        continue
+                    plant = _norm_code(vals[1] if len(vals) > 1 else "")
+                    if plant not in SOUTH_WH_CODES:
+                        # Fallback if Plant is in col 0
+                        p0 = _norm_code(vals[0] if vals else "")
+                        if p0 in SOUTH_WH_CODES:
+                            vals = ["false"] + vals
+                            plant = p0
+                        else:
+                            continue
+                    row27 = []
+                    for c_idx in range(27):
+                        v = vals[c_idx] if c_idx < len(vals) else ""
+                        if c_idx in (2, 3, 11):
+                            v = _norm_code(v)
+                        elif c_idx in (12, 14) and isinstance(v, (datetime.datetime, datetime.date)):
+                            v = v.strftime("%d.%m.%Y")
+                        row27.append(v if v is not None else "")
+                    parsed.append(row27)
+                if parsed:
+                    return parsed
+            except Exception:
+                pass
+
         last_plant = ""
         for enc in ("utf-8-sig", "utf-16-le", "utf-8", "cp1252"):
             try:
@@ -544,17 +580,38 @@ class MondelezLivePipeline:
                 ws_wsp.Range(f"AI2:AI{1 + len(stock_rows)}").Formula = "=VLOOKUP(D2,'Material Master'!A:K,11,0)"
                 self.log(f"Updated WH Stock Position with {len(stock_rows)} South depot rows.", "SUCCESS")
 
-            # 2. Sales Dump + Sales Base File
+            # 2. Sales Dump + Sales MTD + Sales Base File
             if sales_rows:
+                def _cell_date_str(v):
+                    if isinstance(v, (datetime.datetime, datetime.date)):
+                        return v.strftime("%d.%m.%Y")
+                    if isinstance(v, (int, float)) and v > 30000:
+                        return (datetime.datetime(1899, 12, 30) + datetime.timedelta(days=float(v))).strftime("%d.%m.%Y")
+                    return _fmt_sap_date(v) if v else ""
+
+                dump_dates = {r[5] for r in sales_rows}
+
+                # 2A. Sales Dump: today's specific day cumulative ONLY
                 ws_sd = wb.Worksheets("Sales Dump")
                 sd_last = ws_sd.Cells(ws_sd.Rows.Count, 1).End(-4162).Row
                 if sd_last > 1:
                     ws_sd.Range(f"A2:O{sd_last}").ClearContents()
                 ws_sd.Range(ws_sd.Cells(2, 1), ws_sd.Cells(1 + len(sales_rows), 15)).Value = sales_rows
 
+                # 2B. Sales MTD: preserve 1st-to-yesterday; replace ONLY today's snapshot (11 AM -> 3 PM -> 6 PM)
+                if "Sales MTD" in [s.Name for s in wb.Worksheets]:
+                    ws_mtd = wb.Worksheets("Sales MTD")
+                    mtd_last = ws_mtd.Cells(ws_mtd.Rows.Count, 1).End(-4162).Row
+                    for r in range(mtd_last, 1, -1):
+                        if _cell_date_str(ws_mtd.Cells(r, 6).Value) in dump_dates:
+                            ws_mtd.Rows(r).Delete()
+                    mtd_insert = max(2, ws_mtd.Cells(ws_mtd.Rows.Count, 1).End(-4162).Row + 1)
+                    ws_mtd.Range(ws_mtd.Cells(mtd_insert, 1), ws_mtd.Cells(mtd_insert + len(sales_rows) - 1, 15)).Value = sales_rows
+                    self.log(f"Updated Sales MTD with {len(sales_rows)} rows for {sorted(dump_dates)} (prior MTD dates preserved).", "SUCCESS")
+
+                # 2C. Sales Base File: replace ONLY today's snapshot, write B:L & fill N:U formulas
                 ws_sbf = wb.Worksheets("Sales Base File")
                 sbf_last = ws_sbf.Cells(ws_sbf.Rows.Count, 2).End(-4162).Row
-                dump_dates = {r[5] for r in sales_rows}
 
                 if self.replace_sales_base and sbf_last >= 8:
                     ws_sbf.Range(f"B8:V{sbf_last}").ClearContents()
@@ -562,8 +619,7 @@ class MondelezLivePipeline:
                 else:
                     # Delete ONLY rows matching dates present in today's dump (preserve historical dates)
                     for r in range(sbf_last, 7, -1):
-                        pdate_val = str(ws_sbf.Cells(r, 6).Value or "").strip()
-                        if pdate_val in dump_dates:
+                        if _cell_date_str(ws_sbf.Cells(r, 6).Value) in dump_dates:
                             ws_sbf.Rows(r).Delete()
                     insert_start = max(8, ws_sbf.Cells(ws_sbf.Rows.Count, 2).End(-4162).Row + 1)
 
@@ -747,9 +803,9 @@ def run_verification():
         return 1
 
     with pyxlsb.open_workbook(TRACKER_XLSB) as wb:
-        req_sheets = ["WH Stock Position", "Pallet Working", "SIT", "WH Summary", "Sales Dump", "Sales Base File", "EWB Dump", "RD Master", "Material Master"]
+        req_sheets = ["WH Stock Position", "Pallet Working", "SIT", "WH Summary", "Sales Dump", "Sales MTD", "Sales Base File", "EWB Dump", "RD Master", "Material Master"]
         missing = [s for s in req_sheets if s not in wb.sheets]
-        checks.append(("Workbook Sheets (9 required)", len(missing) == 0, f"Missing: {missing}" if missing else "All 9 sheets present"))
+        checks.append(("Workbook Sheets (10 required)", len(missing) == 0, f"Missing: {missing}" if missing else "All 10 sheets present"))
 
         # 2. WH Stock Position South depots
         wsp_cnt = 0

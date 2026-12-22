@@ -27,8 +27,8 @@ import argparse
 DEFAULT_SYSTEM_NAME = ""  # Leave blank to attach to the primary active SAP session
 DEFAULT_EXPORT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sap_dumps")
 
-SALES_DUMP_FILENAME = "Sales_Dump_{date}.xls"
-EWAY_DUMP_FILENAME = "eway_dump_{date_dot}.xls"
+SALES_DUMP_FILENAME = "sales_{date_dot}.xls"
+EWAY_DUMP_FILENAME = "eway_{date_dot}.XLSX"
 MATERIAL_MASTER_KEYWORDS = ["material master", "material_master", "sku master"]
 SOUTH_PLANT_WILDCARDS = ["*7c", "*7z", "*7t", "*8r", "*8v", "*8y", "*8t", "*8u"]
 
@@ -205,46 +205,42 @@ class SAPSalesEwayDumper:
         self.log(f"Saved dump -> {target_path} ({os.path.getsize(target_path):,} bytes)", "SUCCESS")
 
     # -----------------------------------------------------------------------
-    # 3. SALES DUMP (T-Code: YOTC_IN_PRICE) — EXACT RECORDED SAP SCRIPT
+    # 3. SALES DUMP (T-Code: YOTC_IN_PRICE, Variant: sales_SB)
     # -----------------------------------------------------------------------
     def run_sales_dump_steps(self, session, target_path, from_date=None):
         """
-        Executes SAP T-Code yotc_in_price for S_VKORG='in01', S_WERKS='in7c'..'in7e' + wildcards,
-        applies the recorded layout (btn[33]), and exports to target_path.
+        Executes SAP T-Code yotc_in_price using variant 'sales_SB' for today's date,
+        exports via Local File (Text with Tabs) to target_path (sales_DD.MM.YYYY.xls).
         """
         today = datetime.date.today()
         if not from_date:
             from_date = today.strftime("%m/%d/%Y")
-        to_date = today.strftime("%m/%d/%Y")
 
-        self.log(f"Running Daily Sales Dump (yotc_in_price) for {from_date} -> {to_date}...")
-        session.findById("wnd[0]").maximize()
+        self.log(f"Running Daily Sales Dump (yotc_in_price | Variant: sales_SB) for {from_date}...")
+        try:
+            session.findById("wnd[0]").resizeWorkingPane(144, 26, False)
+        except Exception:
+            session.findById("wnd[0]").maximize()
+
         session.findById("wnd[0]/tbar[0]/okcd").text = "/nyotc_in_price"
         session.findById("wnd[0]").sendVKey(0)
         time.sleep(1.5)
 
-        session.findById("wnd[0]/usr/ctxtS_VKORG-LOW").text = "in01"
-        session.findById("wnd[0]").sendVKey(0)
-
-        session.findById("wnd[0]/usr/ctxtS_FKDAT-LOW").text = from_date
-        session.findById("wnd[0]").sendVKey(0)
-        session.findById("wnd[0]/usr/ctxtS_FKDAT-HIGH").text = to_date
-        session.findById("wnd[0]").sendVKey(0)
-
-        session.findById("wnd[0]/usr/ctxtS_WERKS-LOW").text = "in7c"
-        session.findById("wnd[0]").sendVKey(0)
-        session.findById("wnd[0]/usr/ctxtS_WERKS-HIGH").text = "in7e"
-        session.findById("wnd[0]").sendVKey(0)
-
-        session.findById("wnd[0]/usr/btn%_S_WERKS_%_APP_%-VALU_PUSH").press()
+        # Load Variant 'sales_SB'
+        session.findById("wnd[0]").sendVKey(17)
         time.sleep(1.0)
-
-        tbl_id = "wnd[1]/usr/tabsTAB_STRIP/tabpSIVA/ssubSCREEN_HEADER:SAPLALDB:3010/tblSAPLALDBSINGLE"
-        for idx, val in enumerate(SOUTH_PLANT_WILDCARDS):
-            session.findById(f"{tbl_id}/ctxtRSCSEL_255-SLOW_I[1,{idx}]").text = val
-
+        session.findById("wnd[1]/usr/txtV-LOW").text = "sales_SB"
+        try:
+            session.findById("wnd[1]/usr/txtENAME-LOW").text = ""
+        except Exception:
+            pass
         session.findById("wnd[1]/tbar[0]/btn[8]").press()
         time.sleep(1.0)
+
+        # Set today's Posting Date (S_FKDAT-LOW)
+        session.findById("wnd[0]/usr/ctxtS_FKDAT-LOW").text = from_date
+        session.findById("wnd[0]").sendVKey(0)
+        time.sleep(0.5)
 
         # Execute report (F8)
         session.findById("wnd[0]/tbar[1]/btn[8]").press()
@@ -253,26 +249,15 @@ class SAPSalesEwayDumper:
         while getattr(session, "Busy", False) and (time.time() - busy_start < 180):
             time.sleep(1.0)
 
-        # Select Layout (btn[33] -> double-click TEXT column)
-        try:
-            session.findById("wnd[0]/tbar[1]/btn[33]").press()
-            time.sleep(1.5)
-            grid = session.findById("wnd[1]/usr/cntlGRID/shellcont/shell")
-            grid.currentCellColumn = "TEXT"
-            grid.doubleClickCurrentCell()
-            time.sleep(1.5)
-        except Exception as ex:
-            self.log(f"Layout selection note: {ex}", "WARN")
-
         self.save_local_file_with_tabs(session, target_path)
 
     # -----------------------------------------------------------------------
-    # 4. E-WAY BILL DUMP (T-Code: ZEWAY_TOOL) — EXACT RECORDED SAP SCRIPT
+    # 4. E-WAY BILL DUMP (T-Code: ZEWAY_TOOL, Variant: pending_SB, Export: &XXL)
     # -----------------------------------------------------------------------
     def run_eway_dump_steps(self, session, target_path):
         """
-        Executes SAP T-Code ZEWAY_TOOL with SO_REGIO='*' and plant wildcards
-        from 1st of current month to today, then exports to target_path.
+        Executes SAP T-Code ZEWAY_TOOL using variant 'pending_SB' from 1st of month
+        to today, and exports via &MB_EXPORT -> &XXL to target_path (eway_DD.MM.YYYY.XLSX).
         """
         today = datetime.date.today()
         first_of_month = today.replace(day=1).strftime("%m/%d/%Y")
@@ -280,7 +265,7 @@ class SAPSalesEwayDumper:
         filename = os.path.basename(target_path)
         directory = os.path.dirname(target_path)
 
-        self.log(f"Running E-Way Bill Dump (ZEWAY_TOOL) from {first_of_month} to {to_date}...")
+        self.log(f"Running E-Way Bill Dump (ZEWAY_TOOL | Variant: pending_SB) {first_of_month} -> {to_date}...")
         try:
             session.findById("wnd[0]").resizeWorkingPane(144, 26, False)
         except Exception:
@@ -289,6 +274,17 @@ class SAPSalesEwayDumper:
         session.findById("wnd[0]/tbar[0]/okcd").text = "/nZEWAY_TOOL"
         session.findById("wnd[0]").sendVKey(0)
         time.sleep(1.5)
+
+        # Load Variant 'pending_SB'
+        session.findById("wnd[0]/tbar[1]/btn[17]").press()
+        time.sleep(1.0)
+        session.findById("wnd[1]/usr/txtV-LOW").text = "pending_SB"
+        try:
+            session.findById("wnd[1]/usr/txtENAME-LOW").text = ""
+        except Exception:
+            pass
+        session.findById("wnd[1]/tbar[0]/btn[8]").press()
+        time.sleep(1.0)
 
         session.findById("wnd[0]/usr/ctxtSO_DATS-LOW").text = first_of_month
         session.findById("wnd[0]/usr/ctxtSO_DATS-HIGH").text = to_date
@@ -300,33 +296,40 @@ class SAPSalesEwayDumper:
         while getattr(session, "Busy", False) and (time.time() - busy_start < 180):
             time.sleep(1.0)
 
-        # Export via ALV Toolbar (&MB_EXPORT -> &PC)
+        # Export via ALV Toolbar (&MB_EXPORT -> &XXL)
         self.close_excel_if_open(target_path)
         shell = session.findById("wnd[0]/usr/cntlCUSTOM/shellcont/shell")
         shell.pressToolbarContextButton("&MB_EXPORT")
-        shell.selectContextMenuItem("&PC")
-        time.sleep(1.5)
+        shell.selectContextMenuItem("&XXL")
+        time.sleep(2.0)
 
-        base = "wnd[1]/usr/subSUBSCREEN_STEPLOOP:SAPLSPO5:0150/sub:SAPLSPO5:0150"
-        session.findById(f"{base}/radSPOPLI-SELFLAG[1,0]").select()
-        session.findById("wnd[1]").sendVKey(0)
-        time.sleep(1.5)
+        # Handle SAP XXL Export dialog (set Directory & Filename)
+        for _ in range(3):
+            try:
+                session.findById("wnd[1]/usr/ctxtDY_PATH").text = directory
+                session.findById("wnd[1]/usr/ctxtDY_FILENAME").text = filename
+                session.findById("wnd[1]/tbar[0]/btn[11]").press()
+                break
+            except Exception:
+                try:
+                    session.findById("wnd[1]/tbar[0]/btn[0]").press()
+                    time.sleep(1.0)
+                except Exception:
+                    time.sleep(1.0)
 
-        try:
-            session.findById("wnd[1]/usr/ctxtDY_PATH").text = directory
-        except Exception:
-            pass
-        session.findById("wnd[1]/usr/ctxtDY_FILENAME").text = filename
-        session.findById("wnd[1]/tbar[0]/btn[0]").press()
-        time.sleep(1.5)
-
-        for _ in range(5):
+        time.sleep(2.0)
+        for _ in range(6):
             if self.handle_sap_security_popup("allow"):
                 time.sleep(1.0)
             else:
                 time.sleep(0.5)
 
-        self.log(f"Saved EWB dump -> {target_path}", "SUCCESS")
+        # SAP XXL auto-opens Excel when done; close it cleanly so pipeline can read it
+        time.sleep(2.0)
+        self.close_excel_if_open(target_path)
+        if not os.path.exists(target_path) or os.path.getsize(target_path) == 0:
+            raise RuntimeError(f"SAP EWB XXL export failed or created empty file: {target_path}")
+        self.log(f"Saved EWB dump -> {target_path} ({os.path.getsize(target_path):,} bytes)", "SUCCESS")
 
     # -----------------------------------------------------------------------
     # 5. OUTLOOK CLASSIC: CHECK MATERIAL MASTER MAIL (TODAY OR YESTERDAY)
