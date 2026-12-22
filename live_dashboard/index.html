@@ -537,14 +537,14 @@
             </div>
           </div>
 
-          <!-- ASM-wise Dispatch (Billed / Dispatched / Pending) -->
+          <!-- RD Channel-wise Dispatch (Billed / Dispatched / Pending) -->
           <div class="flex-1 min-h-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white">
             <div class="bg-purple-900 text-white px-2.5 py-1 flex items-center justify-between flex-shrink-0">
-              <span class="text-[11px] font-extrabold uppercase tracking-wide" id="col3-asm-hdr">ASM-wise Dispatch</span>
+              <span class="text-[11px] font-extrabold uppercase tracking-wide" id="col3-asm-hdr">RD Channel-wise Dispatch</span>
               <span class="text-[10px] text-purple-200 font-mono">Billed • Disp • Pend</span>
             </div>
             <div class="grid grid-cols-12 bg-purple-100 text-[10.5px] font-extrabold text-purple-950 py-0.5 px-2.5 border-b border-purple-200 uppercase font-mono flex-shrink-0">
-              <div class="col-span-5">ASM Territory</div>
+              <div class="col-span-5">RD Channel</div>
               <div class="col-span-3 text-right">Billed</div>
               <div class="col-span-2 text-right">Disp</div>
               <div class="col-span-2 text-right">Pend</div>
@@ -3885,15 +3885,18 @@
       document.getElementById('kpi-pend-cases').innerText = `${pendCases.toLocaleString()} Pending`;
       document.getElementById('kpi-pend-sub').innerText = `Outbound: ${data.dispatchTons.toLocaleString()} T`;
 
-      document.getElementById('col3-asm-hdr').innerText = isOverall ? 'ASM-wise Dispatch (Top ASMs)' : `ASM-wise Dispatch (${shortName})`;
-      const sortedAsmDisp = [...(data.asms || [])].sort((a, b) => b.billed - a.billed).slice(0, 6);
-      document.getElementById('col3-asm-disp-table').innerHTML = sortedAsmDisp.map(a => `
+      document.getElementById('col3-asm-hdr').innerText = isOverall ? 'RD Channel-wise Dispatch' : `RD Channel-wise Dispatch (${shortName})`;
+      const sortedChDisp = [...(data.channels || [])].sort((a, b) => b.billed - a.billed).slice(0, 8);
+      document.getElementById('col3-asm-disp-table').innerHTML = sortedChDisp.map(c => {
+        const pillCls = RD_CHANNEL_COLORS[c.name] || 'bg-purple-700 text-white';
+        return `
         <div class="grid grid-cols-12 py-0.5 px-2.5 items-center hover:bg-purple-50/70">
-          <div class="col-span-5 font-sans font-bold text-slate-800 truncate" title="${a.name}">${a.name}</div>
-          <div class="col-span-3 text-right font-bold text-slate-700">${a.billed.toLocaleString()}</div>
-          <div class="col-span-2 text-right font-black text-purple-950">${a.disp.toLocaleString()}</div>
-          <div class="col-span-2 text-right font-black ${a.pend > 0 ? 'text-rose-600' : 'text-emerald-700'}">${a.pend.toLocaleString()}</div>
-        </div>`).join('');
+          <div class="col-span-5 font-sans flex items-center min-w-0"><span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${pillCls} truncate">${c.name}</span></div>
+          <div class="col-span-3 text-right font-bold text-slate-700">${c.billed.toLocaleString()}</div>
+          <div class="col-span-2 text-right font-black text-purple-950">${c.disp.toLocaleString()}</div>
+          <div class="col-span-2 text-right font-black ${c.pend > 0 ? 'text-rose-600' : 'text-emerald-700'}">${c.pend.toLocaleString()}</div>
+        </div>`;
+      }).join('');
 
       const dates = data.prev3Dates || [];
       document.getElementById('col3-3day-hdr').innerText = isOverall ? 'Depot-wise Prev 3 Days (Billed / Pend)' : `ASM Prev 3 Days (${shortName})`;
