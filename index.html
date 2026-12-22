@@ -554,7 +554,7 @@
               <span class="text-[10.5px] font-mono font-bold" id="col3-canc-invs">0 Inv</span>
             </div>
             <div class="grid grid-cols-3 divide-x divide-purple-200 py-1 text-center font-mono bg-rose-50/50 border-b border-purple-200">
-              <div><div class="text-[9.5px] font-sans font-bold text-slate-600">Cancelled Cases / Pcs</div><div class="text-xs font-black text-purple-950" id="col3-canc-cases">0</div></div>
+              <div><div class="text-[9.5px] font-sans font-bold text-slate-600">Cancelled Cases</div><div class="text-xs font-black text-purple-950" id="col3-canc-cases">0</div></div>
               <div><div class="text-[9.5px] font-sans font-bold text-slate-600">Cancelled Value</div><div class="text-xs font-black text-rose-700" id="col3-canc-val">₹0.00 L</div></div>
               <div><div class="text-[9.5px] font-sans font-bold text-slate-600">Cancelled KG</div><div class="text-xs font-black text-indigo-950" id="col3-canc-kg">0 KG</div></div>
             </div>
@@ -5075,7 +5075,7 @@
 
       document.getElementById('col3-canc-title').innerText = isOverall ? 'Cancellation (Depot & RD Wise)' : `Cancellation (RD Wise – ${shortName})`;
       document.getElementById('col3-canc-invs').innerText = `${cn.invCount || 0} Inv`;
-      document.getElementById('col3-canc-cases').innerText = `${(cn.cases || 0).toLocaleString()} Cs / ${(cn.pcs || 0).toLocaleString()} Pcs`;
+      document.getElementById('col3-canc-cases').innerText = `${(cn.cases || 0).toLocaleString()} Cases`;
       document.getElementById('col3-canc-val').innerText = fmtCr(cn.valueLakhs || 0);
       document.getElementById('col3-canc-kg').innerText = `${(cn.kg || 0).toLocaleString()} KG`;
 
@@ -5084,7 +5084,7 @@
         ? cancDetails.map(d => `
           <div class="grid grid-cols-12 py-0.5 px-2.5 items-center bg-white">
             <div class="col-span-6 font-sans font-bold text-slate-800 truncate" title="${d.depot} - ${d.rd}">${isOverall ? `<span class="text-purple-800">${d.depot}</span> • ` : ''}${d.rd}</div>
-            <div class="col-span-3 text-right font-bold text-slate-700">${d.cases}Cs / ${d.pcs}P</div>
+            <div class="col-span-3 text-right font-bold text-slate-700">${(d.cases || 0).toLocaleString()} Cs</div>
             <div class="col-span-3 text-right font-black text-rose-700">${fmtCr(d.valueLakhs)}</div>
           </div>`).join('')
         : `<div class="py-1 px-2.5 text-center text-emerald-700 font-sans font-bold">No Cancelled Invoices Recorded</div>`;
