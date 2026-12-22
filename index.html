@@ -4952,34 +4952,34 @@
           </div>
           <div class="flex-1 flex flex-col gap-1.5">
             <div class="rounded-lg bg-gradient-to-r from-indigo-50/90 to-white border border-indigo-200 px-2.5 py-1.5">
-              <div class="flex items-center justify-between text-[11px] mb-1">
+              <div class="flex items-center justify-between text-xs mb-1">
                 <span class="font-extrabold text-indigo-950">REF (Chilled)</span>
                 <div class="flex items-center gap-1.5 font-mono">
-                  <span class="font-black text-indigo-950">${co.ref}%</span>
+                  <span class="font-black text-indigo-950 text-[13px]">${co.ref}%</span>
                   ${utilBadge(co.ref)}
                 </div>
               </div>
-              <div class="w-full h-2 rounded-full bg-indigo-100 overflow-hidden flex">
+              <div class="w-full h-2.5 rounded-full bg-indigo-100 overflow-hidden flex">
                 <div class="h-full bg-purple-700" style="width:${refCurrW}%"></div>
                 <div class="h-full bg-teal-500" style="width:${refSitW}%"></div>
               </div>
-              <div class="flex justify-between text-[9.5px] font-mono font-bold text-slate-500 mt-0.5">
+              <div class="flex justify-between text-[10.5px] font-mono font-bold text-slate-600 mt-0.5">
                 <span>Curr: ${cu.ref}%</span><span>SIT: +${su.ref}%</span>
               </div>
             </div>
             <div class="rounded-lg bg-gradient-to-r from-sky-50/90 to-white border border-sky-200 px-2.5 py-1.5">
-              <div class="flex items-center justify-between text-[11px] mb-1">
+              <div class="flex items-center justify-between text-xs mb-1">
                 <span class="font-extrabold text-sky-950">DRY (Ambient)</span>
                 <div class="flex items-center gap-1.5 font-mono">
-                  <span class="font-black text-sky-950">${co.dry}%</span>
+                  <span class="font-black text-sky-950 text-[13px]">${co.dry}%</span>
                   ${utilBadge(co.dry)}
                 </div>
               </div>
-              <div class="w-full h-2 rounded-full bg-sky-100 overflow-hidden flex">
+              <div class="w-full h-2.5 rounded-full bg-sky-100 overflow-hidden flex">
                 <div class="h-full bg-purple-700" style="width:${dryCurrW}%"></div>
                 <div class="h-full bg-teal-500" style="width:${drySitW}%"></div>
               </div>
-              <div class="flex justify-between text-[9.5px] font-mono font-bold text-slate-500 mt-0.5">
+              <div class="flex justify-between text-[10.5px] font-mono font-bold text-slate-600 mt-0.5">
                 <span>Curr: ${cu.dry}%</span><span>SIT: +${su.dry}%</span>
               </div>
             </div>
@@ -4987,12 +4987,12 @@
         </div>
         <div class="flex-1 min-h-0 grid grid-cols-2 gap-1.5">
           ${insightCards.map(c => `
-            <div class="rounded-lg border bg-gradient-to-br ${c.cls} px-2.5 py-1.5 flex flex-col justify-center shadow-sm">
-              <div class="flex items-center justify-between">
-                <span class="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide opacity-85"><span class="w-2 h-2 rounded-full ${c.dot}"></span>${c.lbl}</span>
-                <span class="text-sm font-black font-mono leading-none">${c.val}</span>
+            <div class="rounded-lg border bg-gradient-to-br ${c.cls} px-3 py-1.5 flex flex-col justify-center shadow-sm">
+              <div class="flex items-center justify-between gap-1">
+                <span class="flex items-center gap-1.5 text-[11.5px] font-extrabold uppercase tracking-wide opacity-90"><span class="w-2.5 h-2.5 rounded-full ${c.dot} flex-shrink-0"></span>${c.lbl}</span>
+                <span class="text-lg font-black font-mono leading-none">${c.val}</span>
               </div>
-              <div class="text-[10.5px] font-mono font-bold opacity-80 truncate mt-0.5">${c.sub}</div>
+              <div class="text-xs font-mono font-bold opacity-85 truncate mt-1">${c.sub}</div>
             </div>`).join('')}
         </div>`;
 
