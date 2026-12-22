@@ -84,6 +84,15 @@
       font-weight: 700;
     }
 
+    /* Crisp Elevated Shadow-Border KPI Cards */
+    .kpi-popup-card {
+      background: #ffffff !important;
+      border: 1.5px solid #cbd5e1 !important;
+      box-shadow: 0 2px 5px rgba(46, 16, 101, 0.10),
+                  0 10px 22px -6px rgba(46, 16, 101, 0.26),
+                  0 0 0 1px rgba(109, 40, 217, 0.10);
+    }
+
     /* Pipeline Flow Animation */
     .pipeline-flow-fast {
       animation: dashFlowFast 1.2s linear infinite;
@@ -373,12 +382,12 @@
         <div class="p-2 flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
           <!-- Stock & SIT KPIs (Tight, Zero Gap) -->
           <div class="grid grid-cols-2 gap-1.5 flex-shrink-0">
-            <div class="rounded-lg px-2.5 py-1.5 border border-purple-200 bg-gradient-to-br from-purple-50 to-white">
+            <div class="kpi-popup-card rounded-lg px-2.5 py-1.5">
               <div class="text-[10.5px] font-bold text-purple-900 uppercase">Current Stock</div>
               <div class="text-xl font-black text-purple-950 font-mono leading-tight" id="kpi-stock-tons">4,568.3 T</div>
               <div class="text-[11px] font-bold text-slate-700 font-mono" id="kpi-stock-split">REF: 2,923 | DRY: 1,645</div>
             </div>
-            <div class="rounded-lg px-2.5 py-1.5 border border-amber-200 bg-gradient-to-br from-amber-50 to-white">
+            <div class="kpi-popup-card rounded-lg px-2.5 py-1.5">
               <div class="text-[10.5px] font-bold text-amber-900 uppercase">SIT Inventory</div>
               <div class="text-xl font-black text-amber-950 font-mono leading-tight" id="kpi-sit-tons">367.6 T</div>
               <div class="text-[11px] font-bold text-amber-900/80 font-mono" id="kpi-sit-split">REF: 240 | DRY: 128</div>
@@ -435,12 +444,12 @@
         <div class="p-2 flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
           <!-- Sales KPIs (Tight, Zero Gap) -->
           <div class="grid grid-cols-2 gap-1.5 flex-shrink-0">
-            <div class="rounded-lg px-2.5 py-1.5 border border-purple-200 bg-gradient-to-br from-fuchsia-50 to-white">
+            <div class="kpi-popup-card rounded-lg px-2.5 py-1.5">
               <div class="text-[10.5px] font-bold text-purple-900 uppercase">Sales Value (INR)</div>
               <div class="text-xl font-black text-purple-950 font-mono leading-tight" id="kpi-sales-amt">₹232.30 Cr</div>
               <div class="text-[11px] font-bold text-emerald-700 font-mono" id="kpi-sales-ach">Target Ach: 98.0%</div>
             </div>
-            <div class="rounded-lg px-2.5 py-1.5 border border-indigo-200 bg-gradient-to-br from-indigo-50 to-white">
+            <div class="kpi-popup-card rounded-lg px-2.5 py-1.5">
               <div class="text-[10.5px] font-bold text-indigo-900 uppercase">Billed Volume</div>
               <div class="text-xl font-black text-indigo-950 font-mono leading-tight" id="kpi-billed-cases">283,297</div>
               <div class="text-[11px] font-bold text-purple-800 font-mono">Top: <b id="kpi-top-channel">TT</b></div>
@@ -476,12 +485,12 @@
         <div class="p-2 flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
           <!-- Dispatch & Pending KPIs (Tight, Zero Gap) -->
           <div class="grid grid-cols-2 gap-1.5 flex-shrink-0">
-            <div class="rounded-lg px-2.5 py-1.5 border border-purple-200 bg-gradient-to-br from-purple-50 to-white">
+            <div class="kpi-popup-card rounded-lg px-2.5 py-1.5">
               <div class="text-[10.5px] font-bold text-purple-900 uppercase">Dispatched Cases</div>
               <div class="text-xl font-black text-purple-950 font-mono leading-tight" id="kpi-disp-cases">283,296</div>
               <div class="text-[11px] font-bold text-emerald-700 font-mono" id="kpi-disp-sub">of 283,297 (100%)</div>
             </div>
-            <div id="kpi-pend-card" class="rounded-lg px-2.5 py-1.5 border border-rose-300 bg-gradient-to-br from-rose-50 to-white">
+            <div id="kpi-pend-card" class="kpi-popup-card rounded-lg px-2.5 py-1.5">
               <div class="text-[10.5px] font-bold text-rose-900 uppercase">Pending Dispatch</div>
               <div class="text-xl font-black text-rose-700 font-mono leading-tight" id="kpi-pend-cases">1 Pending</div>
               <div class="text-[11px] font-bold text-rose-900/80 font-mono" id="kpi-pend-sub">Outbound: 2,323 T</div>
@@ -4697,17 +4706,17 @@
       } else {
         utilBody.innerHTML = `
           <div class="grid grid-cols-3 gap-2 p-1">
-            <div class="rounded-lg p-2 border border-purple-200 bg-gradient-to-br from-purple-50 to-white text-center">
+            <div class="kpi-popup-card rounded-lg p-2 text-center">
               <div class="text-[10px] font-extrabold text-purple-900 uppercase">Current Util</div>
               <div class="text-2xl font-black text-purple-950 font-mono leading-tight my-0.5">${cu.total}%</div>
               <div class="text-[10.5px] font-mono font-bold text-slate-700">REF ${cu.ref}% | DRY ${cu.dry}%</div>
             </div>
-            <div class="rounded-lg p-2 border border-indigo-200 bg-gradient-to-br from-indigo-50 to-white text-center">
+            <div class="kpi-popup-card rounded-lg p-2 text-center">
               <div class="text-[10px] font-extrabold text-indigo-900 uppercase">SIT Util</div>
               <div class="text-2xl font-black text-indigo-950 font-mono leading-tight my-0.5">${su.total}%</div>
               <div class="text-[10.5px] font-mono font-bold text-slate-700">REF ${su.ref}% | DRY ${su.dry}%</div>
             </div>
-            <div class="rounded-lg p-2 border border-fuchsia-200 bg-gradient-to-br from-fuchsia-50 to-white text-center">
+            <div class="kpi-popup-card rounded-lg p-2 text-center">
               <div class="text-[10px] font-extrabold text-fuchsia-900 uppercase">Combined</div>
               <div class="text-2xl font-black text-fuchsia-950 font-mono leading-tight my-0.5">${co.total}%</div>
               <div class="text-[10.5px] font-mono font-bold text-slate-700">REF ${co.ref}% | DRY ${co.dry}%</div>
@@ -4781,7 +4790,7 @@
             </div>
           </div>
           <div class="flex-1 flex flex-col gap-1.5">
-            <div class="rounded-xl bg-white border border-slate-200/90 shadow-[0_5px_14px_-4px_rgba(46,16,101,0.16)] px-2.5 py-1.5">
+            <div class="kpi-popup-card rounded-xl px-2.5 py-1.5">
               <div class="flex items-center justify-between text-xs mb-1">
                 <span class="font-extrabold text-slate-900">REF (Chilled)</span>
                 <div class="flex items-center gap-1.5 font-mono">
@@ -4797,7 +4806,7 @@
                 <span>Curr: ${cu.ref}%</span><span>SIT: +${su.ref}%</span>
               </div>
             </div>
-            <div class="rounded-xl bg-white border border-slate-200/90 shadow-[0_5px_14px_-4px_rgba(46,16,101,0.16)] px-2.5 py-1.5">
+            <div class="kpi-popup-card rounded-xl px-2.5 py-1.5">
               <div class="flex items-center justify-between text-xs mb-1">
                 <span class="font-extrabold text-slate-900">DRY (Ambient)</span>
                 <div class="flex items-center gap-1.5 font-mono">
@@ -4817,7 +4826,7 @@
         </div>
         <div class="flex-1 min-h-0 grid grid-cols-2 gap-2">
           ${insightCards.map(c => `
-            <div class="rounded-xl border border-slate-200/90 bg-white px-3 py-2 flex flex-col justify-center shadow-[0_7px_18px_-5px_rgba(46,16,101,0.20)] ring-1 ring-white">
+            <div class="kpi-popup-card rounded-xl px-3 py-2 flex flex-col justify-center">
               <div class="flex items-center justify-between gap-1">
                 <span class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-slate-700"><span class="w-2.5 h-2.5 rounded-full ${c.dot} flex-shrink-0 shadow-sm"></span>${c.lbl}</span>
                 <span class="text-xl font-black font-mono leading-none bg-gradient-to-r ${c.valCls} bg-clip-text text-transparent">${c.val}</span>
@@ -4932,12 +4941,12 @@
       kpiContainer.innerHTML = kpiOrder.map(k => {
         const g = allHierMap[k.key] || { salesLakhs: 0, billed: 0 };
         return bigKpis ? `
-          <div class="rounded-xl px-3.5 py-2 border border-slate-200/90 bg-white flex flex-col justify-center shadow-[0_8px_20px_-6px_rgba(46,16,101,0.22)] ring-1 ring-white">
+          <div class="kpi-popup-card rounded-xl px-3.5 py-2 flex flex-col justify-center">
             <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 leading-tight">${k.lbl}</div>
             <div class="text-xl font-black font-mono leading-tight my-0.5 bg-gradient-to-r ${k.valGrad} bg-clip-text text-transparent">${fmtCr(g.salesLakhs || 0)}</div>
             <div class="text-xs font-mono font-extrabold text-slate-700 leading-tight">${(g.billed || 0).toLocaleString()} Cases</div>
           </div>` : `
-          <div class="rounded-lg px-2.5 py-1 border border-slate-200/90 bg-white flex flex-col justify-center shadow-[0_5px_14px_-4px_rgba(46,16,101,0.18)] ring-1 ring-white">
+          <div class="kpi-popup-card rounded-lg px-2.5 py-1 flex flex-col justify-center">
             <div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-600 leading-tight">${k.lbl}</div>
             <div class="text-sm font-black font-mono leading-tight bg-gradient-to-r ${k.valGrad} bg-clip-text text-transparent">${fmtCr(g.salesLakhs || 0)}</div>
             <div class="text-[10px] font-mono font-extrabold text-slate-700 leading-tight">${(g.billed || 0).toLocaleString()} Cases</div>
