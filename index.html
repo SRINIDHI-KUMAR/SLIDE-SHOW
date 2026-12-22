@@ -4855,19 +4855,19 @@
         if (!groups.length) return '<div class="text-center text-slate-400 text-xs py-4">No Sales Data</div>';
         return groups.map(grp => {
           const rowsHtml = grp.asms.map(a => `
-            <div class="grid grid-cols-12 py-[1.5px] px-2 items-center hover:bg-purple-50/70 text-[10px] font-mono leading-tight">
+            <div class="grid grid-cols-12 py-[3.5px] px-2 items-center hover:bg-purple-50/70 text-[10.5px] font-mono leading-snug">
               <div class="col-span-6 font-sans font-bold text-slate-800 truncate pl-1" title="${a.name}">${a.name}</div>
               <div class="col-span-3 text-right font-black text-purple-950">${a.salesLakhs.toFixed(1)}L</div>
               <div class="col-span-3 text-right font-bold text-slate-700">${a.billed.toLocaleString()}</div>
             </div>`).join('');
           return `
-            <div class="flex flex-col border-b border-purple-200 last:border-b-0 mt-1 first:mt-0">
-              <div class="grid grid-cols-12 bg-purple-100/90 px-2 py-[2px] items-center text-[10.5px] font-mono border-b border-purple-200 leading-tight">
+            <div class="flex flex-col border-b border-purple-200 last:border-b-0 mt-1.5 first:mt-0">
+              <div class="grid grid-cols-12 bg-purple-100/90 px-2 py-[3.5px] items-center text-[11px] font-mono border-b border-purple-200 leading-snug">
                 <div class="col-span-6 font-sans font-black text-purple-950">${grp.group}</div>
                 <div class="col-span-3 text-right font-black text-purple-900">${fmtCr(grp.salesLakhs)}</div>
                 <div class="col-span-3 text-right font-extrabold text-indigo-900">${grp.billed.toLocaleString()}</div>
               </div>
-              <div class="divide-y divide-purple-100/80">${rowsHtml}</div>
+              <div class="divide-y divide-purple-100/80 flex flex-col gap-[1px]">${rowsHtml}</div>
             </div>`;
         }).join('');
       };
@@ -4878,13 +4878,13 @@
         bsmBoxEl.className = 'flex-1 min-h-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white';
         bsmTableEl.className = 'flex-1 min-h-0 grid grid-cols-2 divide-x divide-purple-200 overflow-hidden bg-white';
         bsmTableEl.innerHTML = `
-          <div class="flex flex-col overflow-hidden justify-start">
+          <div class="flex flex-col min-h-0 overflow-hidden justify-start">
             <div class="grid grid-cols-12 bg-purple-50 text-[9.5px] font-extrabold text-purple-900 py-0.5 px-2 border-b border-purple-200 uppercase font-mono flex-shrink-0">
               <div class="col-span-6">BSM / Territory</div><div class="col-span-3 text-right">Value</div><div class="col-span-3 text-right">Cases</div>
             </div>
             <div class="flex-1 min-h-0 flex flex-col justify-between overflow-hidden py-0.5">${renderPivotCol(leftGroups.length ? leftGroups : bsmHier)}</div>
           </div>
-          <div class="flex flex-col overflow-hidden justify-start">
+          <div class="flex flex-col min-h-0 overflow-hidden justify-start">
             <div class="grid grid-cols-12 bg-purple-50 text-[9.5px] font-extrabold text-purple-900 py-0.5 px-2 border-b border-purple-200 uppercase font-mono flex-shrink-0">
               <div class="col-span-6">BSM / Territory</div><div class="col-span-3 text-right">Value</div><div class="col-span-3 text-right">Cases</div>
             </div>
