@@ -441,12 +441,13 @@
             <div id="col1-util-body" class="p-1.5 flex flex-col gap-0.5 overflow-hidden"></div>
           </div>
 
-          <!-- 4 Manager-Grade Insights -->
-          <div class="flex-1 min-h-0 rounded-lg border border-purple-300 bg-gradient-to-br from-purple-100 via-fuchsia-50 to-indigo-100 text-purple-950 px-3 py-2 flex flex-col justify-between overflow-hidden shadow-sm">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-purple-900 flex items-center gap-1.5 flex-shrink-0">
-              <i data-lucide="bar-chart-2" class="w-4 h-4 text-purple-700"></i> Key Operational Insights
+          <!-- Utilization Pie Chart (Replaces Insights) -->
+          <div id="col1-util-pie-card" class="flex-1 min-h-0 rounded-lg border border-purple-200 bg-white overflow-hidden flex flex-col shadow-sm">
+            <div class="bg-purple-900 text-white px-2.5 py-1 flex items-center justify-between flex-shrink-0">
+              <span class="text-[11px] font-extrabold uppercase tracking-wide flex items-center gap-1.5"><i data-lucide="pie-chart" class="w-3.5 h-3.5 text-purple-200"></i> <span id="col1-pie-title">Utilization Breakdown</span></span>
+              <span class="text-[10.5px] font-mono font-bold text-purple-200" id="col1-pie-sub">Space Capacity</span>
             </div>
-            <ul id="col1-insights" class="flex-1 flex flex-col justify-around text-[12.5px] font-semibold text-slate-800 leading-snug"></ul>
+            <div id="col1-pie-body" class="flex-1 min-h-0 p-2 flex items-center justify-around gap-3 overflow-hidden"></div>
           </div>
         </div>
       </section>
@@ -3784,55 +3785,86 @@
 
       const utilBody = document.getElementById('col1-util-body');
       if (isOverall) {
-        const sortedDepots = [...DEPOTS_DATA].map((d, idx) => ({ d, idx })).sort((a, b) => b.d.currUtil.total - a.d.currUtil.total);
-        utilBody.innerHTML = sortedDepots.map(({ d, idx }) => {
-          const pct = Math.min(100, d.currUtil.total);
-          const barGrad = pct >= 85 ? 'from-rose-600 to-amber-500' : (pct >= 65 ? 'from-purple-800 to-fuchsia-600' : 'from-indigo-700 to-purple-500');
-          return `
-            <div class="grid grid-cols-12 items-center gap-1.5 text-[11px] cursor-pointer hover:bg-purple-50 rounded px-1 py-0.5 transition" onclick="currentDepotIndex=${idx}; openDepotView(${idx});">
-              <div class="col-span-4 font-bold text-slate-800 truncate">${d.name.replace(' New DC', '')}</div>
-              <div class="col-span-5 h-2 bg-purple-100 rounded-full overflow-hidden">
-                <div class="h-full bg-gradient-to-r ${barGrad} rounded-full" style="width:${pct}%"></div>
-              </div>
-              <div class="col-span-3 text-right font-mono font-black text-purple-950">${d.currUtil.total}% <span class="text-[9.5px] text-slate-500">(${d.combUtil.total}%)</span></div>
-            </div>`;
-        }).join('');
+        const sortedUtil = [...SCREENSHOT_UTILIZATION_DATA].sort((a, b) => b.total - a.total);
+        utilBody.innerHTML = `
+          <div class="grid grid-cols-4 text-center font-extrabold text-[10.5px] py-0.5 util-sub-purple uppercase font-mono rounded-t">
+            <div class="text-left pl-2">Depot</div><div>REF</div><div>DRY</div><div>Total</div>
+          </div>
+          <div class="divide-y divide-purple-100 text-[11.5px] font-mono">
+            ${sortedUtil.map(row => {
+              const dIdx = DEPOTS_DATA.findIndex(d => d.code === row.code);
+              return `
+              <div class="grid grid-cols-4 text-center items-center py-0.5 cursor-pointer hover:bg-purple-50 transition" onclick="if(${dIdx}>=0){currentDepotIndex=${dIdx}; openDepotView(${dIdx});}">
+                <div class="text-left pl-2 font-sans font-bold text-slate-800 truncate">${row.name.replace(' New DC', '')}</div>
+                <div class="${row.refCls} py-0.5 mx-0.5 rounded">${row.ref}%</div>
+                <div class="${row.dryCls} py-0.5 mx-0.5 rounded">${row.dry}%</div>
+                <div class="${row.totCls} py-0.5 mx-0.5 rounded">${row.total}%</div>
+              </div>`;
+            }).join('')}
+          </div>`;
       } else {
-        utilBody.innerHTML = [
-          { lbl: 'Current Utilization', ref: cu.ref, dry: cu.dry, tot: cu.total, grad: 'from-purple-800 to-fuchsia-600' },
-          { lbl: 'SIT Utilization', ref: su.ref, dry: su.dry, tot: su.total, grad: 'from-indigo-700 to-sky-500' },
-          { lbl: 'Combined (Curr + SIT)', ref: co.ref, dry: co.dry, tot: co.total, grad: 'from-fuchsia-700 to-rose-500' }
-        ].map(row => `
-          <div class="bg-purple-50/60 border border-purple-200 rounded-md px-2 py-1">
-            <div class="flex items-center justify-between text-[11px] font-bold">
-              <span class="text-purple-950">${row.lbl}</span>
-              <span class="font-mono font-black text-purple-900">${row.tot}% <span class="text-[9.5px] text-slate-600 font-bold">(REF ${row.ref}% | DRY ${row.dry}%)</span></span>
+        utilBody.innerHTML = `
+          <div class="grid grid-cols-3 gap-2 p-1">
+            <div class="rounded-lg p-2 border border-purple-200 bg-gradient-to-br from-purple-50 to-white text-center">
+              <div class="text-[10px] font-extrabold text-purple-900 uppercase">Current Util</div>
+              <div class="text-2xl font-black text-purple-950 font-mono leading-tight my-0.5">${cu.total}%</div>
+              <div class="text-[10.5px] font-mono font-bold text-slate-700">REF ${cu.ref}% | DRY ${cu.dry}%</div>
             </div>
-            <div class="w-full h-2 bg-purple-200 rounded-full overflow-hidden mt-0.5">
-              <div class="h-full bg-gradient-to-r ${row.grad} rounded-full" style="width:${Math.min(100, row.tot)}%"></div>
+            <div class="rounded-lg p-2 border border-indigo-200 bg-gradient-to-br from-indigo-50 to-white text-center">
+              <div class="text-[10px] font-extrabold text-indigo-900 uppercase">SIT Util</div>
+              <div class="text-2xl font-black text-indigo-950 font-mono leading-tight my-0.5">${su.total}%</div>
+              <div class="text-[10.5px] font-mono font-bold text-slate-700">REF ${su.ref}% | DRY ${su.dry}%</div>
             </div>
-          </div>`).join('');
+            <div class="rounded-lg p-2 border border-fuchsia-200 bg-gradient-to-br from-fuchsia-50 to-white text-center">
+              <div class="text-[10px] font-extrabold text-fuchsia-900 uppercase">Combined</div>
+              <div class="text-2xl font-black text-fuchsia-950 font-mono leading-tight my-0.5">${co.total}%</div>
+              <div class="text-[10.5px] font-mono font-bold text-slate-700">REF ${co.ref}% | DRY ${co.dry}%</div>
+            </div>
+          </div>`;
       }
 
-      // 4 Manager-Grade Operational Insights
+      // Utilization Pie Chart (Replaces Insights)
+      const cn = data.cancellation || { cases: 0, pcs: 0, valueLakhs: 0, kg: 0, invCount: 0, details: [] };
+      const currPct = Math.max(0, Math.min(100, Number(cu.total) || 0));
+      const sitPct = Math.max(0, Math.min(100 - currPct, Number(su.total) || 0));
+      const freePct = Math.max(0, Number((100 - currPct - sitPct).toFixed(1)));
+      const circPie = 263.89; // 2 * pi * 42
+      const currLen = (currPct / 100) * circPie;
+      const sitLen = (sitPct / 100) * circPie;
+
+      document.getElementById('col1-pie-title').innerText = isOverall ? 'South WH Utilization Pie' : `${shortName} Utilization Pie`;
+      document.getElementById('col1-pie-sub').innerText = `Combined: ${co.total}%`;
+      document.getElementById('col1-pie-body').innerHTML = `
+        <div class="relative w-28 h-28 flex-shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 110 110" class="w-full h-full -rotate-90">
+            <circle cx="55" cy="55" r="42" fill="none" stroke="#ede9fe" stroke-width="18" />
+            <circle cx="55" cy="55" r="42" fill="none" stroke="#5b21b6" stroke-width="18"
+              stroke-dasharray="${currLen.toFixed(1)} ${circPie}" stroke-dashoffset="0" />
+            <circle cx="55" cy="55" r="42" fill="none" stroke="#a855f7" stroke-width="18"
+              stroke-dasharray="${sitLen.toFixed(1)} ${circPie}" stroke-dashoffset="${(-currLen).toFixed(1)}" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+            <span class="text-sm font-black text-purple-950 font-mono">${co.total}%</span>
+            <span class="text-[9px] font-bold text-slate-500 uppercase">Combined</span>
+          </div>
+        </div>
+        <div class="flex-1 flex flex-col gap-1.5 text-xs font-mono">
+          <div class="flex items-center justify-between bg-purple-50 px-2 py-1 rounded border border-purple-200">
+            <span class="flex items-center gap-1.5 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-purple-800"></span>Current</span>
+            <b class="text-purple-950 font-black">${cu.total}%</b>
+          </div>
+          <div class="flex items-center justify-between bg-fuchsia-50 px-2 py-1 rounded border border-fuchsia-200">
+            <span class="flex items-center gap-1.5 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-purple-500"></span>SIT</span>
+            <b class="text-purple-900 font-black">${su.total}%</b>
+          </div>
+          <div class="flex items-center justify-between bg-slate-50 px-2 py-1 rounded border border-slate-200">
+            <span class="flex items-center gap-1.5 font-sans font-bold text-slate-700"><span class="w-2.5 h-2.5 rounded-sm bg-purple-100 border border-purple-300"></span>Available</span>
+            <b class="text-slate-800 font-black">${freePct}%</b>
+          </div>
+        </div>`;
+
       const sortedCh = [...(data.channels || [])].sort((a, b) => b.salesLakhs - a.salesLakhs);
       const sortedAsm = [...(data.asms || [])].sort((a, b) => b.salesLakhs - a.salesLakhs);
-      const topAsm = sortedAsm[0] ? `${sortedAsm[0].name} (${fmtCr(sortedAsm[0].salesLakhs)})` : 'N/A';
-      const topChShare = data.salesAmountLakhs > 0 && sortedCh[0] ? ((sortedCh[0].salesLakhs / data.salesAmountLakhs) * 100).toFixed(1) : '0';
-      const cn = data.cancellation || { cases: 0, pcs: 0, valueLakhs: 0, kg: 0, invCount: 0, details: [] };
-      const topUtilDep = [...DEPOTS_DATA].sort((a, b) => b.currUtil.total - a.currUtil.total)[0];
-      const insight1 = isOverall
-        ? `Peak WH Load: <b>${topUtilDep.name.replace(' New DC','')}</b> at <b>${topUtilDep.currUtil.total}%</b> Curr (<b>${topUtilDep.combUtil.total}%</b> Comb)`
-        : `Facility Load: <b>${cu.total}%</b> Current (REF <b>${cu.ref}%</b> | DRY <b>${cu.dry}%</b>) • <b>${co.total}%</b> Comb`;
-      const insight2 = `Top Channel: <b>${topCh}</b> (<b>${topChShare}%</b> share) • Lead ASM: <b>${topAsm}</b>`;
-      const insight3 = pendCases > 0
-        ? `Dispatch Action: <b>${pendCases.toLocaleString()}</b> pending cases out of <b>${billedTot.toLocaleString()}</b> billed`
-        : `Dispatch Status: <b>100%</b> cleared (<b>${data.dispatchCases.toLocaleString()}</b> cases dispatched)`;
-      const insight4 = (cn.pcs || 0) > 0
-        ? `Cancellations: <b>${cn.cases}</b> Cs / <b>${cn.pcs}</b> Pcs (<b>${fmtCr(cn.valueLakhs)}</b> across ${cn.invCount} Inv)`
-        : `Cancellations: <b>0</b> cancelled invoices in current dump`;
-      document.getElementById('col1-insights').innerHTML = [insight1, insight2, insight3, insight4]
-        .map(t => `<li class="flex items-start gap-1.5"><span class="text-purple-700 font-black">▸</span><span>${t}</span></li>`).join('');
 
       // Column 2: Sales Details (All RD Channels + ASM Sales, DESCENDING)
       document.getElementById('col2-title').innerText = isOverall ? '2. SALES DETAILS' : `2. SALES – ${shortName.toUpperCase()}`;
