@@ -5017,8 +5017,10 @@
       document.getElementById('kpi-top-channel').innerText = topBsm;
 
       const bsmHier = (data.bsmHierarchy || []).filter(g => (g.asms && g.asms.length > 0));
-      const leftGroups = bsmHier.filter(g => g.group === 'BSM-1' || g.group === 'MT');
-      const rightGroups = bsmHier.filter(g => g.group !== 'BSM-1' && g.group !== 'MT');
+      const leftGroups = ['BSM-1', 'MT', 'CSD']
+        .map(name => bsmHier.find(g => g.group === name))
+        .filter(Boolean);
+      const rightGroups = bsmHier.filter(g => !['BSM-1', 'MT', 'CSD'].includes(g.group));
 
       const renderPivotCol = (groups) => {
         if (!groups.length) return '<div class="text-center text-slate-400 text-xs py-4">No Sales Data</div>';
