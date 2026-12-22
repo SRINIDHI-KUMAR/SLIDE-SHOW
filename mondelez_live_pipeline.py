@@ -34,8 +34,32 @@ DUMPS_DIR = os.path.join(BASE_DIR, "sap_dumps")
 ALL_INDIA_DIR = os.path.join(BASE_DIR, "all_india_mail")
 STATUS_JSON = os.path.join(BASE_DIR, "refresh_status.json")
 MASTER_ALERT_JSON = os.path.join(BASE_DIR, "missing_masters_alert.json")
+LOGS_DIR = os.path.join(BASE_DIR, "logs")
+LOCK_FILE = os.path.join(BASE_DIR, "pipeline.lock")
+LOCK_STALE_MINUTES = 45
 os.makedirs(DUMPS_DIR, exist_ok=True)
 os.makedirs(ALL_INDIA_DIR, exist_ok=True)
+os.makedirs(LOGS_DIR, exist_ok=True)
+
+
+def _is_pid_alive(pid):
+    try:
+        pid = int(pid)
+        if pid <= 0:
+            return False
+        if os.name == "nt":
+            import ctypes
+            handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+            if not handle:
+                return False
+            exit_code = ctypes.c_ulong()
+            ok = ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code))
+            ctypes.windll.kernel32.CloseHandle(handle)
+            return bool(ok and exit_code.value == 259)  # STILL_ACTIVE
+        os.kill(pid, 0)
+        return True
+    except Exception:
+        return False
 
 SOUTH_7_CODES = {"IN7C", "IN7E", "IN7T", "IN7Z", "IN8R", "IN8V", "IN8Y"}
 SOUTH_WH_CODES = SOUTH_7_CODES | {"IN5S", "IN88"}
@@ -151,8 +175,57 @@ class MondelezLivePipeline:
         }
 
     def log(self, msg, level="INFO"):
-        ts = datetime.datetime.now().strftime("%H:%M:%S")
-        print(f"[{ts}] [{self.schedule.upper()}] [{level}] {msg}")
+        now = datetime.datetime.now()
+        line = f"[{now.strftime('%Y-%m-%d %H:%M:%S')}] [{self.schedule.upper()}] [{level}] {msg}"
+        print(f"[{now.strftime('%H:%M:%S')}] [{self.schedule.upper()}] [{level}] {msg}")
+        try:
+            log_file = os.path.join(LOGS_DIR, f"pipeline_{now.strftime('%Y_%m')}.log")
+            with open(log_file, "a", encoding="utf-8") as lf:
+                lf.write(line + "\n")
+        except Exception:
+            pass
+
+    def _acquire_lock(self):
+        """Atomic overlap lock with stale-lock recovery (crash / laptop reboot safe)."""
+        for _ in range(2):
+            try:
+                fd = os.open(LOCK_FILE, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    json.dump({
+                        "pid": os.getpid(),
+                        "schedule": self.schedule,
+                        "started_at": datetime.datetime.now().isoformat(),
+                    }, f)
+                return True
+            except FileExistsError:
+                try:
+                    with open(LOCK_FILE, "r", encoding="utf-8") as f:
+                        info = json.load(f)
+                    started = datetime.datetime.fromisoformat(info.get("started_at", ""))
+                    age_min = (datetime.datetime.now() - started).total_seconds() / 60.0
+                    alive = _is_pid_alive(info.get("pid"))
+                    if not alive or age_min > LOCK_STALE_MINUTES:
+                        self.log(f"Clearing stale lock (pid={info.get('pid')}, alive={alive}, age={age_min:.1f}m).", "WARN")
+                        os.remove(LOCK_FILE)
+                        continue
+                    self.log(f"Overlap prevented: schedule '{info.get('schedule')}' (PID {info.get('pid')}) already running.", "WARN")
+                    return False
+                except Exception:
+                    try:
+                        os.remove(LOCK_FILE)
+                    except Exception:
+                        return False
+        return False
+
+    def _release_lock(self):
+        try:
+            if os.path.exists(LOCK_FILE):
+                with open(LOCK_FILE, "r", encoding="utf-8") as f:
+                    info = json.load(f)
+                if info.get("pid") == os.getpid():
+                    os.remove(LOCK_FILE)
+        except Exception:
+            pass
 
     # -----------------------------------------------------------------------
     # STEP 1 (MORNING ONLY): ALL INDIA STOCK REPORT (LOCAL FILE OR OUTLOOK)
@@ -943,7 +1016,7 @@ class MondelezLivePipeline:
         sync_dashboard_data.main()
         self.results["dashboard_synced"] = True
 
-    def save_status(self):
+    def save_status(self, attempt_status="SUCCESS"):
         prev = {}
         if os.path.exists(STATUS_JSON):
             try:
@@ -953,38 +1026,58 @@ class MondelezLivePipeline:
                 prev = {}
 
         now_str = datetime.datetime.now().strftime("%d-%b-%Y %I:%M %p")
-        if self.schedule == "morning" and self.results["stock_updated"]:
-            prev["stock_last_refreshed"] = now_str
-        if self.results["sales_updated"] or self.results["ewb_updated"]:
-            prev["sales_dispatch_last_refreshed"] = now_str
-        prev["last_schedule"] = self.schedule
+        prev["last_attempt_at"] = now_str
+        prev["last_attempt_schedule"] = self.schedule
+        prev["last_attempt_status"] = attempt_status
+        self.results["attempt_status"] = attempt_status
+
+        if attempt_status == "SUCCESS":
+            if self.schedule == "morning" and self.results["stock_updated"]:
+                prev["stock_last_refreshed"] = now_str
+            if self.results["sales_updated"] or self.results["ewb_updated"]:
+                prev["sales_dispatch_last_refreshed"] = now_str
+            prev["last_schedule"] = self.schedule
         prev["last_result"] = self.results
 
         with open(STATUS_JSON, "w", encoding="utf-8") as f:
             json.dump(prev, f, indent=2)
-        self.log(f"Saved refresh status -> {STATUS_JSON}")
+        self.log(f"Saved refresh status ({attempt_status}) -> {STATUS_JSON}")
 
     def run(self):
-        self.log(f"=== STARTING {self.schedule.upper()} SCHEDULE ===")
-        stock_path = None
-        if self.schedule == "morning":
-            stock_path = self.fetch_all_india_stock_mail()
-        else:
-            self.log(f"Schedule '{self.schedule}': Retaining Morning Stock & Warehouse Utilization.")
-
-        sales_path, eway_path = self.fetch_sap_sales_and_ewb()
-        if not self.simulate and not (stock_path or sales_path or eway_path):
-            self.log("No valid new dumps fetched; preserving previous workbook & dashboard snapshot.", "WARN")
-            self.save_status()
-            self.log(f"=== {self.schedule.upper()} SCHEDULE SKIPPED (PRIOR DATA RETAINED) | Summary: {json.dumps(self.results)} ===")
+        if not self._acquire_lock():
+            self.results["errors"].append("Skipped: another pipeline run is currently in progress.")
+            self.save_status(attempt_status="SKIPPED_LOCK")
             return self.results
 
-        self.update_tracker_workbook(stock_path, sales_path, eway_path)
-        self.sync_dashboard()
-        self.save_status()
+        try:
+            self.log(f"=== STARTING {self.schedule.upper()} SCHEDULE ===")
+            stock_path = None
+            if self.schedule == "morning":
+                stock_path = self.fetch_all_india_stock_mail()
+            else:
+                self.log(f"Schedule '{self.schedule}': Retaining Morning Stock & Warehouse Utilization.")
 
-        self.log(f"=== {self.schedule.upper()} SCHEDULE COMPLETE | Summary: {json.dumps(self.results)} ===")
-        return self.results
+            sales_path, eway_path = self.fetch_sap_sales_and_ewb()
+            if not self.simulate and not (stock_path or sales_path or eway_path):
+                self.log("No valid new dumps fetched; preserving previous workbook & dashboard snapshot.", "WARN")
+                self.save_status(attempt_status="SKIPPED_NO_DATA")
+                self.log(f"=== {self.schedule.upper()} SCHEDULE SKIPPED (PRIOR DATA RETAINED) | Summary: {json.dumps(self.results)} ===")
+                return self.results
+
+            self.update_tracker_workbook(stock_path, sales_path, eway_path)
+            self.sync_dashboard()
+            status = "PARTIAL" if self.results["errors"] else "SUCCESS"
+            self.save_status(attempt_status=status)
+
+            self.log(f"=== {self.schedule.upper()} SCHEDULE {status} | Summary: {json.dumps(self.results)} ===")
+            return self.results
+        except Exception as ex:
+            self.log(f"FATAL {self.schedule.upper()} error (last successful timestamps preserved): {ex}", "ERROR")
+            self.results["errors"].append(f"Fatal error: {ex}")
+            self.save_status(attempt_status="FAILED")
+            raise
+        finally:
+            self._release_lock()
 
 
 def run_verification():
