@@ -4875,20 +4875,20 @@
       const bsmBoxEl = document.getElementById('col2-bsm-table').parentElement;
       const bsmTableEl = document.getElementById('col2-bsm-table');
       if (isOverall) {
-        bsmBoxEl.className = 'border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white flex-shrink-0';
-        bsmTableEl.className = 'grid grid-cols-2 divide-x divide-purple-200 overflow-hidden bg-white';
+        bsmBoxEl.className = 'flex-1 min-h-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white';
+        bsmTableEl.className = 'flex-1 min-h-0 grid grid-cols-2 divide-x divide-purple-200 overflow-hidden bg-white';
         bsmTableEl.innerHTML = `
           <div class="flex flex-col overflow-hidden justify-start">
             <div class="grid grid-cols-12 bg-purple-50 text-[9.5px] font-extrabold text-purple-900 py-0.5 px-2 border-b border-purple-200 uppercase font-mono flex-shrink-0">
               <div class="col-span-6">BSM / Territory</div><div class="col-span-3 text-right">Value</div><div class="col-span-3 text-right">Cases</div>
             </div>
-            <div class="flex flex-col justify-start overflow-hidden">${renderPivotCol(leftGroups.length ? leftGroups : bsmHier)}</div>
+            <div class="flex-1 min-h-0 flex flex-col justify-between overflow-hidden py-0.5">${renderPivotCol(leftGroups.length ? leftGroups : bsmHier)}</div>
           </div>
           <div class="flex flex-col overflow-hidden justify-start">
             <div class="grid grid-cols-12 bg-purple-50 text-[9.5px] font-extrabold text-purple-900 py-0.5 px-2 border-b border-purple-200 uppercase font-mono flex-shrink-0">
               <div class="col-span-6">BSM / Territory</div><div class="col-span-3 text-right">Value</div><div class="col-span-3 text-right">Cases</div>
             </div>
-            <div class="flex flex-col justify-start overflow-hidden">${renderPivotCol(rightGroups)}</div>
+            <div class="flex-1 min-h-0 flex flex-col justify-between overflow-hidden py-0.5">${renderPivotCol(rightGroups)}</div>
           </div>`;
       } else {
         const totalIndivRows = bsmHier.reduce((s, g) => s + 1 + (g.asms ? g.asms.length : 0), 0);
@@ -4936,7 +4936,7 @@
         { key: 'CSD', lbl: 'CSD Total', valGrad: 'from-[#065f46] to-[#059669]' }
       ];
       const kpiContainer = document.getElementById('col2-bsm-kpis');
-      const bigKpis = isOverall || bsmHier.reduce((s, g) => s + 1 + (g.asms ? g.asms.length : 0), 0) <= 13;
+      const bigKpis = !isOverall && bsmHier.reduce((s, g) => s + 1 + (g.asms ? g.asms.length : 0), 0) <= 13;
       kpiContainer.className = bigKpis ? 'flex-1 min-h-0 grid grid-cols-3 gap-2' : 'grid grid-cols-3 gap-1.5 flex-shrink-0';
       kpiContainer.innerHTML = kpiOrder.map(k => {
         const g = allHierMap[k.key] || { salesLakhs: 0, billed: 0 };
