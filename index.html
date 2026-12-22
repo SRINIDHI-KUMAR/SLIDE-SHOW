@@ -5022,17 +5022,17 @@
       };
 
       document.getElementById('col2-bsm-table').innerHTML = `
-        <div class="flex flex-col min-h-0 overflow-hidden justify-between">
+        <div class="flex flex-col min-h-0 overflow-hidden justify-start">
           <div class="grid grid-cols-12 bg-purple-50 text-[9.5px] font-extrabold text-purple-900 py-0.5 px-2 border-b border-purple-200 uppercase font-mono flex-shrink-0">
             <div class="col-span-6">BSM / Territory</div><div class="col-span-3 text-right">Value</div><div class="col-span-3 text-right">Cases</div>
           </div>
-          <div class="flex-1 min-h-0 flex flex-col justify-around overflow-hidden">${renderPivotCol(leftGroups.length ? leftGroups : bsmHier)}</div>
+          <div class="flex-1 min-h-0 flex flex-col justify-start overflow-hidden">${renderPivotCol(leftGroups.length ? leftGroups : bsmHier)}</div>
         </div>
-        <div class="flex flex-col min-h-0 overflow-hidden justify-between">
+        <div class="flex flex-col min-h-0 overflow-hidden justify-start">
           <div class="grid grid-cols-12 bg-purple-50 text-[9.5px] font-extrabold text-purple-900 py-0.5 px-2 border-b border-purple-200 uppercase font-mono flex-shrink-0">
             <div class="col-span-6">BSM / Territory</div><div class="col-span-3 text-right">Value</div><div class="col-span-3 text-right">Cases</div>
           </div>
-          <div class="flex-1 min-h-0 flex flex-col justify-around overflow-hidden">${renderPivotCol(rightGroups)}</div>
+          <div class="flex-1 min-h-0 flex flex-col justify-start overflow-hidden">${renderPivotCol(rightGroups)}</div>
         </div>`;
 
       // 6 BSM Group Total KPI Cards
