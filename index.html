@@ -479,19 +479,13 @@
             </div>
           </div>
 
-          <!-- BSM-wise Sales (Replaces RD & ASM Territory in Sales) -->
+          <!-- 3-Column BSM -> ASM Sales & Cases -->
           <div class="flex-1 min-h-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white">
             <div class="bg-purple-900 text-white px-2.5 py-1 flex items-center justify-between flex-shrink-0">
-              <span class="text-[11px] font-extrabold uppercase tracking-wide">BSM-wise Sales</span>
-              <span class="text-[10px] text-purple-200 font-mono">Value • Cases • Share %</span>
+              <span class="text-[11px] font-extrabold uppercase tracking-wide">BSM-wise ASM Sales & Cases</span>
+              <span class="text-[10px] text-purple-200 font-mono">BSM-1 • BSM-2 • MT/E.Com/AFH</span>
             </div>
-            <div class="grid grid-cols-12 bg-purple-100 text-[10.5px] font-extrabold text-purple-950 py-1 px-2.5 border-b border-purple-200 uppercase font-mono flex-shrink-0">
-              <div class="col-span-4">BSM</div>
-              <div class="col-span-3 text-right">Sales</div>
-              <div class="col-span-3 text-right">Cases</div>
-              <div class="col-span-2 text-right">Share</div>
-            </div>
-            <div id="col2-bsm-table" class="flex-1 min-h-0 divide-y divide-purple-100 text-xs font-mono flex flex-col justify-around overflow-hidden"></div>
+            <div id="col2-bsm-table" class="flex-1 min-h-0 grid grid-cols-3 divide-x divide-purple-200 overflow-hidden bg-white"></div>
           </div>
         </div>
       </section>
@@ -3852,8 +3846,8 @@
           </div>
         </div>`;
 
-      // Column 2: BSM-wise Sales (DESCENDING)
-      const sortedBsms = [...(data.bsms || [])].sort((a, b) => b.salesLakhs - a.salesLakhs).slice(0, 8);
+      // Column 2: 3-Column BSM -> ASM Sales & Cases (DESCENDING)
+      const sortedBsms = [...(data.bsms || [])].sort((a, b) => b.salesLakhs - a.salesLakhs);
       const topBsm = sortedBsms[0] ? sortedBsms[0].name : topCh;
       document.getElementById('col2-title').innerText = isOverall ? '2. SALES DETAILS' : `2. SALES – ${shortName.toUpperCase()}`;
       document.getElementById('col2-ach-badge').innerText = `${achPct}% Ach`;
@@ -3862,22 +3856,29 @@
       document.getElementById('kpi-billed-cases').innerText = `${billedTot.toLocaleString()} Cases`;
       document.getElementById('kpi-top-channel').innerText = topBsm;
 
-      const BSM_COLORS = ['bg-purple-800 text-white', 'bg-indigo-700 text-white', 'bg-fuchsia-700 text-white', 'bg-violet-700 text-white', 'bg-sky-700 text-white', 'bg-emerald-700 text-white', 'bg-amber-600 text-white', 'bg-rose-700 text-white'];
-      document.getElementById('col2-bsm-table').innerHTML = sortedBsms.map((b, idx) => {
-        const sh = data.salesAmountLakhs > 0 ? ((b.salesLakhs / data.salesAmountLakhs) * 100).toFixed(1) : '0.0';
-        const pillCls = BSM_COLORS[idx % BSM_COLORS.length];
+      const bsmHier = data.bsmHierarchy || [];
+      const grpHeaders = ['bg-purple-800', 'bg-indigo-800', 'bg-fuchsia-800'];
+      document.getElementById('col2-bsm-table').innerHTML = bsmHier.map((grp, gIdx) => {
+        const hdrBg = grpHeaders[gIdx % grpHeaders.length];
+        const rowsHtml = (grp.asms || []).slice(0, 9).map(a => `
+          <div class="grid grid-cols-12 py-1 px-1.5 items-center hover:bg-purple-50/70 text-[10.5px] font-mono">
+            <div class="col-span-5 font-sans font-bold text-slate-800 truncate" title="${a.name}">${a.name}</div>
+            <div class="col-span-4 text-right font-black text-purple-950">${fmtCr(a.salesLakhs)}</div>
+            <div class="col-span-3 text-right font-bold text-slate-600">${a.billed.toLocaleString()}</div>
+          </div>`).join('');
         return `
-          <div class="px-2.5 py-1 hover:bg-purple-50/70 flex flex-col justify-center">
-            <div class="grid grid-cols-12 items-center">
-              <div class="col-span-4 font-sans flex items-center min-w-0">
-                <span class="px-2 py-0.5 rounded text-[10.5px] font-extrabold ${pillCls} truncate">${b.name}</span>
-              </div>
-              <div class="col-span-3 text-right font-black text-purple-950 text-[13px]">${fmtCr(b.salesLakhs)}</div>
-              <div class="col-span-3 text-right font-bold text-slate-700 text-[12.5px]">${b.billed.toLocaleString()}</div>
-              <div class="col-span-2 text-right font-black text-emerald-700 text-[12.5px]">${sh}%</div>
+          <div class="flex flex-col min-h-0 overflow-hidden">
+            <div class="${hdrBg} text-white px-2 py-1 flex items-center justify-between flex-shrink-0">
+              <span class="text-[10.5px] font-extrabold truncate">${grp.group}</span>
+              <span class="text-[10px] font-mono font-bold">${fmtCr(grp.salesLakhs)}</span>
             </div>
-            <div class="w-full h-1.5 bg-purple-100 rounded-full overflow-hidden mt-1">
-              <div class="h-full bg-gradient-to-r from-purple-700 to-fuchsia-500 rounded-full" style="width:${Math.min(100, parseFloat(sh))}%"></div>
+            <div class="grid grid-cols-12 bg-purple-100 text-[9.5px] font-extrabold text-purple-950 py-0.5 px-1.5 border-b border-purple-200 uppercase font-mono flex-shrink-0">
+              <div class="col-span-5">ASM</div>
+              <div class="col-span-4 text-right">Sales</div>
+              <div class="col-span-3 text-right">Cases</div>
+            </div>
+            <div class="flex-1 min-h-0 divide-y divide-purple-100 flex flex-col justify-around overflow-hidden">
+              ${rowsHtml || '<div class="text-center text-slate-400 text-[10px] py-2 font-sans">No ASM Sales</div>'}
             </div>
           </div>`;
       }).join('');

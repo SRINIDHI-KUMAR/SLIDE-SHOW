@@ -110,13 +110,14 @@ def main():
         with wb.get_sheet("RD Master") as s:
             for i, r in enumerate(s.rows()):
                 if i == 0: continue
-                vals = [c.v for c in r[:12]]
+                vals = [c.v for c in r[:13]]
                 rd_code = str(int(vals[0])) if isinstance(vals[0], (int, float)) else str(vals[0] or "").strip()
                 if rd_code:
                     rd_map[rd_code] = {
                         "asm": str(vals[4] or "").strip() or "Unassigned",
                         "bsm": str(vals[5] or "").strip() or "Unassigned",
                         "channel": str(vals[11] or "").strip() or "Other",
+                        "bsm_level": str(vals[12] or "").strip() if len(vals) > 12 else "",
                     }
 
         agg = {}
@@ -124,6 +125,7 @@ def main():
             agg[scope] = {
                 "salesVal": 0.0, "billedCases": 0.0, "dispCases": 0.0, "pendCases": 0.0,
                 "channels": {}, "bsms": {}, "asms": {}, "dates": {},
+                "bsmGroups": {"BSM-1": {}, "BSM-2": {}, "MT / E.Com / AFH": {}},
                 "depotDates": {}, "asmDates": {}
             }
 
@@ -144,6 +146,15 @@ def main():
                 asm = str(vals[18] or "").strip() or rd_info.get("asm", "Other")
                 bsm = rd_info.get("bsm", "Other")
                 if bsm in ("0x2a", "#N/A", ""): bsm = ch
+                bsm_lvl = rd_info.get("bsm_level", "")
+                if bsm_lvl == "BSM-1":
+                    grp_key = "BSM-1"
+                elif bsm_lvl == "BSM-2":
+                    grp_key = "BSM-2"
+                elif bsm_lvl in ("MT", "E Com", "AFH") or ch in ("MT", "E Com", "AFH"):
+                    grp_key = "MT / E.Com / AFH"
+                else:
+                    grp_key = None
 
                 ewb_no = vals[19]
                 is_disp = ewb_no is not None and str(ewb_no).strip() not in ("", "#N/A", "None", "0x2a")
@@ -162,6 +173,13 @@ def main():
                         bucket[key]["billed"] += cases
                         if is_disp: bucket[key]["disp"] += cases
                         else: bucket[key]["pend"] += cases
+
+                    if grp_key and asm not in ("", "Unassigned", "Other", "Staff Sale"):
+                        gb = a["bsmGroups"][grp_key]
+                        if asm not in gb:
+                            gb[asm] = {"val": 0.0, "billed": 0.0}
+                        gb[asm]["val"] += val
+                        gb[asm]["billed"] += cases
 
                     # Track (depot, date) for Overall matrix and (asm, date) for Depot matrix
                     if sc == "SOUTH":
@@ -309,6 +327,25 @@ def main():
         sv = stock_val_by_dc[code]
         cn = canc_by_dc[code]
 
+        def fmt_bsm_hierarchy(bsm_groups):
+            out = []
+            for gname in ("BSM-1", "BSM-2", "MT / E.Com / AFH"):
+                gb = bsm_groups.get(gname, {})
+                items = sorted(gb.items(), key=lambda x: x[1]["val"], reverse=True)
+                tot_val = sum(v["val"] for _, v in items)
+                tot_cse = sum(v["billed"] for _, v in items)
+                out.append({
+                    "group": gname,
+                    "salesLakhs": round(tot_val / 100000.0, 1),
+                    "billed": round(tot_cse),
+                    "asms": [{
+                        "name": k,
+                        "salesLakhs": round(v["val"] / 100000.0, 1),
+                        "billed": round(v["billed"]),
+                    } for k, v in items[:10]],
+                })
+            return out
+
         def fmt_canc_items(c_obj):
             sorted_it = sorted(c_obj["items"].values(), key=lambda x: (x["val"], x["pcs"]), reverse=True)[:5]
             return [{
@@ -356,6 +393,7 @@ def main():
             },
             "channels": fmt_group(sc["channels"], 8),
             "bsms": fmt_group(sc["bsms"], 8),
+            "bsmHierarchy": fmt_bsm_hierarchy(sc["bsmGroups"]),
             "asms": fmt_group(sc["asms"], 8),
             "prev3Dates": prev_3_dates,
             "dateMatrix": build_asm_date_matrix(code, prev_3_dates),
@@ -441,6 +479,7 @@ def main():
         },
         "channels": fmt_group(ov["channels"], 10),
         "bsms": fmt_group(ov["bsms"], 8),
+        "bsmHierarchy": fmt_bsm_hierarchy(ov["bsmGroups"]),
         "asms": fmt_group(ov["asms"], 8),
         "prev3Dates": prev_3_dates,
         "dateMatrix": build_depot_date_matrix(prev_3_dates),
