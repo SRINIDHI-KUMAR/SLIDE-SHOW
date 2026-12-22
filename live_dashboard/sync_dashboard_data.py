@@ -53,6 +53,39 @@ def main():
     sit_cases_by_dc = {}
     stock_val_by_dc = {c: {"total": 0.0, "ref": 0.0, "dry": 0.0, "sit": 0.0} for c in SOUTH_7_CODES}
     with pyxlsb.open_workbook(TRACKER_XLSB) as wb_u:
+        pw_pallets = {}
+        with wb_u.get_sheet("Pallet Working") as s:
+            for i, r in enumerate(s.rows()):
+                if i == 0:
+                    continue
+                dc = str(r[11].v or "").strip() if len(r) > 11 else ""
+                ac = str(r[16].v or "DRY").strip().upper() if len(r) > 16 else "DRY"
+                pal = r[21].v if len(r) > 21 else 0
+                if dc in SOUTH_7_CODES and isinstance(pal, (int, float)):
+                    pw_pallets.setdefault(dc, {"REF": 0.0, "DRY": 0.0})
+                    pw_pallets[dc][ac if ac in ("REF", "DRY") else "DRY"] += pal
+
+        sit_pallets = {}
+        with wb_u.get_sheet("SIT") as s:
+            for i, r in enumerate(s.rows()):
+                if i < 2:
+                    continue
+                vals = [c.v for c in r[:11]]
+                code = str(vals[0] or "").strip()
+                if code not in SOUTH_7_CODES:
+                    continue
+                ac = str(vals[5] or "DRY").strip().upper()
+                sit_cse = float(vals[7] or 0) if isinstance(vals[7], (int, float)) else 0.0
+                sit_pal = float(vals[10] or 0) if len(vals) > 10 and isinstance(vals[10], (int, float)) else 0.0
+                if code not in sit_cases_by_dc:
+                    sit_cases_by_dc[code] = {"ref": 0.0, "dry": 0.0}
+                if ac == "REF":
+                    sit_cases_by_dc[code]["ref"] += sit_cse
+                else:
+                    sit_cases_by_dc[code]["dry"] += sit_cse
+                sit_pallets.setdefault(code, {"REF": 0.0, "DRY": 0.0})
+                sit_pallets[code][ac if ac in ("REF", "DRY") else "DRY"] += sit_pal
+
         with wb_u.get_sheet("WH Summary") as s:
             for i, r in enumerate(s.rows()):
                 if i < 3 or i > 12:
@@ -61,32 +94,47 @@ def main():
                 code = str(vals[0] or "").strip()
                 if code not in SOUTH_7_CODES:
                     continue
+                cap_ref = _num(vals[3])
+                cap_dry = _num(vals[4])
+                cap_tot = _num(vals[5]) or (cap_ref + cap_dry)
+
+                cu_ref = _num(vals[21]) * 100
+                cu_dry = _num(vals[22]) * 100
+                cu_tot = _num(vals[23]) * 100
+                if cu_tot == 0 and cap_tot > 0 and code in pw_pallets:
+                    req_r = pw_pallets[code]["REF"]
+                    req_d = pw_pallets[code]["DRY"]
+                    cu_ref = (req_r / cap_ref * 100) if cap_ref > 0 else 0.0
+                    cu_dry = (req_d / cap_dry * 100) if cap_dry > 0 else 0.0
+                    cu_tot = ((req_r + req_d) / cap_tot * 100)
+
+                su_ref = _num(vals[24]) * 100
+                su_dry = _num(vals[25]) * 100
+                su_tot = _num(vals[26]) * 100
+                if su_tot == 0 and cap_tot > 0 and code in sit_pallets:
+                    s_r = sit_pallets[code]["REF"]
+                    s_d = sit_pallets[code]["DRY"]
+                    su_ref = (s_r / cap_ref * 100) if cap_ref > 0 else 0.0
+                    su_dry = (s_d / cap_dry * 100) if cap_dry > 0 else 0.0
+                    su_tot = ((s_r + s_d) / cap_tot * 100)
+
+                co_ref = _num(vals[27]) * 100
+                co_dry = _num(vals[28]) * 100
+                co_tot = _num(vals[29]) * 100
+                if co_tot <= su_tot:
+                    co_ref = cu_ref + su_ref
+                    co_dry = cu_dry + su_dry
+                    co_tot = cu_tot + su_tot
+
                 util_by_dc[code] = {
                     "type": str(vals[2] or "Racked"),
                     "currTons": {"ref": round(_num(vals[12]), 1), "dry": round(_num(vals[13]), 1), "total": round(_num(vals[14]), 1)},
                     "currCases": {"ref": int(round(_num(vals[15]))), "dry": int(round(_num(vals[16]))), "total": int(round(_num(vals[17])))},
                     "sitTons": {"ref": round(_num(vals[18]), 1), "dry": round(_num(vals[19]), 1), "total": round(_num(vals[20]), 1)},
-                    "currUtil": {"ref": int(round(_num(vals[21]) * 100)), "dry": int(round(_num(vals[22]) * 100)), "total": int(round(_num(vals[23]) * 100))},
-                    "sitUtil": {"ref": round(_num(vals[24]) * 100, 1), "dry": round(_num(vals[25]) * 100, 1), "total": round(_num(vals[26]) * 100, 1)},
-                    "combUtil": {"ref": round(_num(vals[27]) * 100, 1), "dry": round(_num(vals[28]) * 100, 1), "total": round(_num(vals[29]) * 100, 1)},
+                    "currUtil": {"ref": int(round(cu_ref)), "dry": int(round(cu_dry)), "total": int(round(cu_tot))},
+                    "sitUtil": {"ref": round(su_ref, 1), "dry": round(su_dry, 1), "total": round(su_tot, 1)},
+                    "combUtil": {"ref": round(co_ref, 1), "dry": round(co_dry, 1), "total": round(co_tot, 1)},
                 }
-
-        with wb_u.get_sheet("SIT") as s:
-            for i, r in enumerate(s.rows()):
-                if i < 2:
-                    continue
-                vals = [c.v for c in r[:9]]
-                code = str(vals[0] or "").strip()
-                if code not in SOUTH_7_CODES:
-                    continue
-                ac = str(vals[5] or "DRY").strip().upper()
-                sit_cse = float(vals[7] or 0) if isinstance(vals[7], (int, float)) else 0.0
-                if code not in sit_cases_by_dc:
-                    sit_cases_by_dc[code] = {"ref": 0.0, "dry": 0.0}
-                if ac == "REF":
-                    sit_cases_by_dc[code]["ref"] += sit_cse
-                else:
-                    sit_cases_by_dc[code]["dry"] += sit_cse
 
         with wb_u.get_sheet("WH Stock Position") as s:
             for i, r in enumerate(s.rows()):
@@ -133,7 +181,7 @@ def main():
             agg[scope] = {
                 "salesVal": 0.0, "billedCases": 0.0, "dispCases": 0.0, "pendCases": 0.0,
                 "channels": {}, "bsms": {}, "asms": {}, "dates": {},
-                "bsmGroups": {"BSM-1": {}, "BSM-2": {}, "MT / E.Com / AFH": {}},
+                "bsmGroups": {"BSM-1": {}, "BSM-2": {}, "MT": {}, "E Com": {}, "AFH": {}, "CSD": {}},
                 "depotDates": {}, "asmDates": {}
             }
 
@@ -174,13 +222,11 @@ def main():
                 bsm = str(vals[bsm_col] or "").strip() if bsm_col < len(vals) else ""
                 if not bsm or bsm in ("0x2a", "#N/A", ""): bsm = rd_info.get("bsm", ch)
 
-                bsm_lvl = bsm if bsm in ("BSM-1", "BSM-2") else rd_info.get("bsm_level", "")
-                if bsm_lvl == "BSM-1":
-                    grp_key = "BSM-1"
-                elif bsm_lvl == "BSM-2":
-                    grp_key = "BSM-2"
-                elif bsm_lvl in ("MT", "E Com", "AFH") or ch in ("MT", "E Com", "AFH"):
-                    grp_key = "MT / E.Com / AFH"
+                bsm_lvl = bsm if bsm in ("BSM-1", "BSM-2", "AFH", "CSD", "E Com", "MT") else rd_info.get("bsm_level", "")
+                if bsm_lvl in ("BSM-1", "BSM-2", "MT", "E Com", "AFH", "CSD"):
+                    grp_key = bsm_lvl
+                elif ch in ("MT", "E Com", "AFH", "CSD"):
+                    grp_key = ch
                 else:
                     grp_key = None
 
@@ -357,20 +403,20 @@ def main():
 
         def fmt_bsm_hierarchy(bsm_groups):
             out = []
-            for gname in ("BSM-1", "BSM-2", "MT / E.Com / AFH"):
+            for gname in ("BSM-1", "BSM-2", "MT", "E Com", "AFH", "CSD"):
                 gb = bsm_groups.get(gname, {})
                 items = sorted(gb.items(), key=lambda x: x[1]["val"], reverse=True)
                 tot_val = sum(v["val"] for _, v in items)
                 tot_cse = sum(v["billed"] for _, v in items)
                 out.append({
                     "group": gname,
-                    "salesLakhs": round(tot_val / 100000.0, 1),
+                    "salesLakhs": round(tot_val / 100000.0, 2),
                     "billed": round(tot_cse),
                     "asms": [{
                         "name": k,
-                        "salesLakhs": round(v["val"] / 100000.0, 1),
+                        "salesLakhs": round(v["val"] / 100000.0, 2),
                         "billed": round(v["billed"]),
-                    } for k, v in items[:10]],
+                    } for k, v in items if v["val"] > 0 or v["billed"] > 0],
                 })
             return out
 

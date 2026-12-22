@@ -479,13 +479,13 @@
             </div>
           </div>
 
-          <!-- 3-Column BSM -> ASM Sales & Cases -->
+          <!-- BSM -> Sales Territory Pivot Table (2 Balanced Sub-Columns) -->
           <div class="flex-1 min-h-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white">
             <div class="bg-purple-900 text-white px-2.5 py-1 flex items-center justify-between flex-shrink-0">
-              <span class="text-[11px] font-extrabold uppercase tracking-wide">BSM-wise ASM Sales & Cases</span>
-              <span class="text-[10px] text-purple-200 font-mono">BSM-1 • BSM-2 • MT/E.Com/AFH</span>
+              <span class="text-[11px] font-extrabold uppercase tracking-wide">BSM → Sales Territory (Value in Lacs)</span>
+              <span class="text-[10px] text-purple-200 font-mono">BSM • Territory • Value • Cases</span>
             </div>
-            <div id="col2-bsm-table" class="flex-1 min-h-0 grid grid-cols-3 divide-x divide-purple-200 overflow-hidden bg-white"></div>
+            <div id="col2-bsm-table" class="flex-1 min-h-0 grid grid-cols-2 divide-x divide-purple-200 overflow-hidden bg-white"></div>
           </div>
         </div>
       </section>
@@ -589,39 +589,39 @@
       {
             "name": "Bangalore New DC",
             "code": "IN7E",
-            "ref": 0,
-            "dry": 0,
-            "total": 0,
-            "refCls": "util-green",
-            "dryCls": "util-green",
-            "totCls": "util-green"
+            "ref": 76,
+            "dry": 62,
+            "total": 69,
+            "refCls": "util-yellow",
+            "dryCls": "util-yellow",
+            "totCls": "util-yellow"
       },
       {
             "name": "Chennai",
             "code": "IN7Z",
-            "ref": 0,
-            "dry": 0,
-            "total": 0,
-            "refCls": "util-green",
+            "ref": 78,
+            "dry": 54,
+            "total": 64,
+            "refCls": "util-yellow",
             "dryCls": "util-green",
-            "totCls": "util-green"
+            "totCls": "util-yellow"
       },
       {
             "name": "Cochin",
             "code": "IN8V",
-            "ref": 0,
-            "dry": 0,
-            "total": 0,
-            "refCls": "util-green",
-            "dryCls": "util-green",
-            "totCls": "util-green"
+            "ref": 61,
+            "dry": 59,
+            "total": 60,
+            "refCls": "util-yellow",
+            "dryCls": "util-yellow",
+            "totCls": "util-yellow"
       },
       {
             "name": "Coimbatore",
             "code": "IN7C",
-            "ref": 0,
-            "dry": 0,
-            "total": 0,
+            "ref": 44,
+            "dry": 42,
+            "total": 43,
             "refCls": "util-green",
             "dryCls": "util-green",
             "totCls": "util-green"
@@ -629,32 +629,32 @@
       {
             "name": "Hubli",
             "code": "IN8R",
-            "ref": 0,
-            "dry": 0,
-            "total": 0,
-            "refCls": "util-green",
+            "ref": 68,
+            "dry": 46,
+            "total": 55,
+            "refCls": "util-yellow",
             "dryCls": "util-green",
-            "totCls": "util-green"
+            "totCls": "util-yellow"
       },
       {
             "name": "Hyderabad",
             "code": "IN8Y",
-            "ref": 0,
-            "dry": 0,
-            "total": 0,
-            "refCls": "util-green",
+            "ref": 58,
+            "dry": 24,
+            "total": 37,
+            "refCls": "util-yellow",
             "dryCls": "util-green",
             "totCls": "util-green"
       },
       {
             "name": "Vijayawada",
             "code": "IN7T",
-            "ref": 0,
-            "dry": 0,
-            "total": 0,
-            "refCls": "util-green",
-            "dryCls": "util-green",
-            "totCls": "util-green"
+            "ref": 83,
+            "dry": 57,
+            "total": 70,
+            "refCls": "util-red",
+            "dryCls": "util-yellow",
+            "totCls": "util-yellow"
       }
 ];
     const DEPOTS_DATA = [
@@ -690,9 +690,9 @@
                   "sit": 0.0
             },
             "currUtil": {
-                  "ref": 0,
-                  "dry": 0,
-                  "total": 0
+                  "ref": 76,
+                  "dry": 62,
+                  "total": 69
             },
             "sitUtil": {
                   "ref": 26.1,
@@ -700,9 +700,9 @@
                   "total": 15.9
             },
             "combUtil": {
-                  "ref": 26.1,
-                  "dry": 6.6,
-                  "total": 15.9
+                  "ref": 102.3,
+                  "dry": 68.5,
+                  "total": 84.6
             },
             "salesAmountLakhs": 5741.7,
             "salesTargetLakhs": 5856.5,
@@ -872,19 +872,19 @@
             "bsmHierarchy": [
                   {
                         "group": "BSM-1",
-                        "salesLakhs": 129.1,
+                        "salesLakhs": 129.07,
                         "billed": 3044,
                         "asms": [
                               {
                                     "name": "COIMBATORE",
-                                    "salesLakhs": 129.1,
+                                    "salesLakhs": 129.07,
                                     "billed": 3044
                               }
                         ]
                   },
                   {
                         "group": "BSM-2",
-                        "salesLakhs": 2325.2,
+                        "salesLakhs": 2325.17,
                         "billed": 53307,
                         "asms": [
                               {
@@ -894,7 +894,7 @@
                               },
                               {
                                     "name": "BANGALORE NORTH",
-                                    "salesLakhs": 678.7,
+                                    "salesLakhs": 678.67,
                                     "billed": 16971
                               },
                               {
@@ -904,40 +904,66 @@
                               },
                               {
                                     "name": "RAYALSEEMA",
-                                    "salesLakhs": 240.6,
+                                    "salesLakhs": 240.61,
                                     "billed": 5446
                               },
                               {
                                     "name": "RoK South",
-                                    "salesLakhs": 52.8,
+                                    "salesLakhs": 52.79,
                                     "billed": 1179
                               }
                         ]
                   },
                   {
-                        "group": "MT / E.Com / AFH",
-                        "salesLakhs": 3237.6,
-                        "billed": 70498,
+                        "group": "MT",
+                        "salesLakhs": 2248.39,
+                        "billed": 49059,
                         "asms": [
                               {
                                     "name": "MT - KTK",
-                                    "salesLakhs": 2192.2,
+                                    "salesLakhs": 2192.18,
                                     "billed": 47839
                               },
                               {
+                                    "name": "MT - AP",
+                                    "salesLakhs": 56.21,
+                                    "billed": 1220
+                              }
+                        ]
+                  },
+                  {
+                        "group": "E Com",
+                        "salesLakhs": 693.53,
+                        "billed": 14401,
+                        "asms": [
+                              {
                                     "name": "E Com",
-                                    "salesLakhs": 693.5,
+                                    "salesLakhs": 693.53,
                                     "billed": 14401
-                              },
+                              }
+                        ]
+                  },
+                  {
+                        "group": "AFH",
+                        "salesLakhs": 295.65,
+                        "billed": 7038,
+                        "asms": [
                               {
                                     "name": "AFH-KTK",
-                                    "salesLakhs": 295.6,
+                                    "salesLakhs": 295.65,
                                     "billed": 7038
-                              },
+                              }
+                        ]
+                  },
+                  {
+                        "group": "CSD",
+                        "salesLakhs": 49.87,
+                        "billed": 1536,
+                        "asms": [
                               {
-                                    "name": "MT - AP",
-                                    "salesLakhs": 56.2,
-                                    "billed": 1220
+                                    "name": "CSD",
+                                    "salesLakhs": 49.87,
+                                    "billed": 1536
                               }
                         ]
                   }
@@ -1150,9 +1176,9 @@
                   "sit": 0.0
             },
             "currUtil": {
-                  "ref": 0,
-                  "dry": 0,
-                  "total": 0
+                  "ref": 78,
+                  "dry": 54,
+                  "total": 64
             },
             "sitUtil": {
                   "ref": 20.4,
@@ -1160,9 +1186,9 @@
                   "total": 11.1
             },
             "combUtil": {
-                  "ref": 20.4,
-                  "dry": 4.3,
-                  "total": 11.1
+                  "ref": 98.5,
+                  "dry": 58.3,
+                  "total": 75.4
             },
             "salesAmountLakhs": 3500.6,
             "salesTargetLakhs": 3570.6,
@@ -1348,77 +1374,103 @@
             "bsmHierarchy": [
                   {
                         "group": "BSM-1",
-                        "salesLakhs": 1598.3,
+                        "salesLakhs": 1598.32,
                         "billed": 36455,
                         "asms": [
                               {
                                     "name": "CHENNAI METRO",
-                                    "salesLakhs": 793.9,
+                                    "salesLakhs": 793.91,
                                     "billed": 19153
                               },
                               {
                                     "name": "CHENNAI SOUTH",
-                                    "salesLakhs": 663.7,
+                                    "salesLakhs": 663.67,
                                     "billed": 14107
                               },
                               {
                                     "name": "TRICHY",
-                                    "salesLakhs": 110.5,
+                                    "salesLakhs": 110.47,
                                     "billed": 2564
                               },
                               {
                                     "name": "COIMBATORE",
-                                    "salesLakhs": 30.3,
+                                    "salesLakhs": 30.27,
                                     "billed": 631
                               }
                         ]
                   },
                   {
                         "group": "BSM-2",
-                        "salesLakhs": 315.6,
+                        "salesLakhs": 315.59,
                         "billed": 6955,
                         "asms": [
                               {
                                     "name": "RAYALSEEMA",
-                                    "salesLakhs": 315.6,
+                                    "salesLakhs": 315.59,
                                     "billed": 6955
                               }
                         ]
                   },
                   {
-                        "group": "MT / E.Com / AFH",
-                        "salesLakhs": 1492.6,
-                        "billed": 30926,
+                        "group": "MT",
+                        "salesLakhs": 632.77,
+                        "billed": 13044,
                         "asms": [
                               {
-                                    "name": "E Com",
-                                    "salesLakhs": 659.5,
-                                    "billed": 13220
-                              },
-                              {
                                     "name": "MT - TN & KL",
-                                    "salesLakhs": 528.2,
+                                    "salesLakhs": 528.21,
                                     "billed": 10606
                               },
                               {
-                                    "name": "AFH-KTK",
-                                    "salesLakhs": 193.5,
-                                    "billed": 4536
-                              },
-                              {
                                     "name": "MT - AP",
-                                    "salesLakhs": 100.6,
+                                    "salesLakhs": 100.64,
                                     "billed": 2358
                               },
                               {
-                                    "name": "AFH-APT",
-                                    "salesLakhs": 6.8,
-                                    "billed": 126
+                                    "name": "MT - KTK",
+                                    "salesLakhs": 3.93,
+                                    "billed": 80
+                              }
+                        ]
+                  },
+                  {
+                        "group": "E Com",
+                        "salesLakhs": 659.54,
+                        "billed": 13220,
+                        "asms": [
+                              {
+                                    "name": "E Com",
+                                    "salesLakhs": 659.54,
+                                    "billed": 13220
+                              }
+                        ]
+                  },
+                  {
+                        "group": "AFH",
+                        "salesLakhs": 200.33,
+                        "billed": 4662,
+                        "asms": [
+                              {
+                                    "name": "AFH-KTK",
+                                    "salesLakhs": 193.55,
+                                    "billed": 4536
                               },
                               {
-                                    "name": "MT - KTK",
-                                    "salesLakhs": 3.9,
-                                    "billed": 80
+                                    "name": "AFH-APT",
+                                    "salesLakhs": 6.78,
+                                    "billed": 126
+                              }
+                        ]
+                  },
+                  {
+                        "group": "CSD",
+                        "salesLakhs": 28.07,
+                        "billed": 939,
+                        "asms": [
+                              {
+                                    "name": "CSD",
+                                    "salesLakhs": 28.07,
+                                    "billed": 939
                               }
                         ]
                   }
@@ -1631,19 +1683,19 @@
                   "sit": 0.0
             },
             "currUtil": {
-                  "ref": 0,
-                  "dry": 0,
-                  "total": 0
+                  "ref": 61,
+                  "dry": 59,
+                  "total": 60
             },
             "sitUtil": {
-                  "ref": 0.0,
-                  "dry": 0.0,
-                  "total": 0.0
+                  "ref": 11.5,
+                  "dry": 6.5,
+                  "total": 8.6
             },
             "combUtil": {
-                  "ref": 0.0,
-                  "dry": 0.0,
-                  "total": 0.0
+                  "ref": 72.2,
+                  "dry": 65.3,
+                  "total": 68.2
             },
             "salesAmountLakhs": 3875.2,
             "salesTargetLakhs": 3952.7,
@@ -1789,27 +1841,27 @@
             "bsmHierarchy": [
                   {
                         "group": "BSM-1",
-                        "salesLakhs": 3196.7,
+                        "salesLakhs": 3196.69,
                         "billed": 80466,
                         "asms": [
                               {
                                     "name": "KERALA NORTH",
-                                    "salesLakhs": 1082.1,
+                                    "salesLakhs": 1082.11,
                                     "billed": 26389
                               },
                               {
                                     "name": "KERALA CENTRAL",
-                                    "salesLakhs": 997.5,
+                                    "salesLakhs": 997.46,
                                     "billed": 26069
                               },
                               {
                                     "name": "KERALA SOUTH",
-                                    "salesLakhs": 810.5,
+                                    "salesLakhs": 810.45,
                                     "billed": 20007
                               },
                               {
                                     "name": "Madurai",
-                                    "salesLakhs": 306.7,
+                                    "salesLakhs": 306.67,
                                     "billed": 8002
                               }
                         ]
@@ -1821,24 +1873,50 @@
                         "asms": []
                   },
                   {
-                        "group": "MT / E.Com / AFH",
-                        "salesLakhs": 626.9,
-                        "billed": 13549,
+                        "group": "MT",
+                        "salesLakhs": 402.69,
+                        "billed": 9396,
                         "asms": [
                               {
                                     "name": "MT - TN & KL",
-                                    "salesLakhs": 402.7,
+                                    "salesLakhs": 402.69,
                                     "billed": 9396
-                              },
+                              }
+                        ]
+                  },
+                  {
+                        "group": "E Com",
+                        "salesLakhs": 160.46,
+                        "billed": 2971,
+                        "asms": [
                               {
                                     "name": "E Com",
-                                    "salesLakhs": 160.5,
+                                    "salesLakhs": 160.46,
                                     "billed": 2971
-                              },
+                              }
+                        ]
+                  },
+                  {
+                        "group": "AFH",
+                        "salesLakhs": 63.72,
+                        "billed": 1182,
+                        "asms": [
                               {
                                     "name": "AFH-KTK",
-                                    "salesLakhs": 63.7,
+                                    "salesLakhs": 63.72,
                                     "billed": 1182
+                              }
+                        ]
+                  },
+                  {
+                        "group": "CSD",
+                        "salesLakhs": 51.62,
+                        "billed": 1990,
+                        "asms": [
+                              {
+                                    "name": "CSD",
+                                    "salesLakhs": 51.62,
+                                    "billed": 1990
                               }
                         ]
                   }
@@ -2051,9 +2129,9 @@
                   "sit": 0.0
             },
             "currUtil": {
-                  "ref": 0,
-                  "dry": 0,
-                  "total": 0
+                  "ref": 44,
+                  "dry": 42,
+                  "total": 43
             },
             "sitUtil": {
                   "ref": 10.1,
@@ -2061,9 +2139,9 @@
                   "total": 6.8
             },
             "combUtil": {
-                  "ref": 10.1,
-                  "dry": 3.6,
-                  "total": 6.8
+                  "ref": 53.8,
+                  "dry": 46.1,
+                  "total": 49.9
             },
             "salesAmountLakhs": 2512.2,
             "salesTargetLakhs": 2562.4,
@@ -2193,22 +2271,22 @@
             "bsmHierarchy": [
                   {
                         "group": "BSM-1",
-                        "salesLakhs": 1837.3,
+                        "salesLakhs": 1837.26,
                         "billed": 47238,
                         "asms": [
                               {
                                     "name": "COIMBATORE",
-                                    "salesLakhs": 727.8,
+                                    "salesLakhs": 727.77,
                                     "billed": 18896
                               },
                               {
                                     "name": "TRICHY",
-                                    "salesLakhs": 653.4,
+                                    "salesLakhs": 653.44,
                                     "billed": 16430
                               },
                               {
                                     "name": "Madurai",
-                                    "salesLakhs": 456.1,
+                                    "salesLakhs": 456.06,
                                     "billed": 11912
                               }
                         ]
@@ -2220,26 +2298,46 @@
                         "asms": []
                   },
                   {
-                        "group": "MT / E.Com / AFH",
-                        "salesLakhs": 674.9,
-                        "billed": 14200,
+                        "group": "MT",
+                        "salesLakhs": 399.86,
+                        "billed": 8204,
                         "asms": [
                               {
                                     "name": "MT - TN & KL",
-                                    "salesLakhs": 399.9,
+                                    "salesLakhs": 399.86,
                                     "billed": 8204
-                              },
+                              }
+                        ]
+                  },
+                  {
+                        "group": "E Com",
+                        "salesLakhs": 250.59,
+                        "billed": 5386,
+                        "asms": [
                               {
                                     "name": "E Com",
-                                    "salesLakhs": 250.6,
+                                    "salesLakhs": 250.59,
                                     "billed": 5386
-                              },
+                              }
+                        ]
+                  },
+                  {
+                        "group": "AFH",
+                        "salesLakhs": 24.47,
+                        "billed": 610,
+                        "asms": [
                               {
                                     "name": "AFH-KTK",
-                                    "salesLakhs": 24.5,
+                                    "salesLakhs": 24.47,
                                     "billed": 610
                               }
                         ]
+                  },
+                  {
+                        "group": "CSD",
+                        "salesLakhs": 0.0,
+                        "billed": 0,
+                        "asms": []
                   }
             ],
             "asms": [
@@ -2434,9 +2532,9 @@
                   "sit": 0.0
             },
             "currUtil": {
-                  "ref": 0,
-                  "dry": 0,
-                  "total": 0
+                  "ref": 68,
+                  "dry": 46,
+                  "total": 55
             },
             "sitUtil": {
                   "ref": 8.6,
@@ -2444,9 +2542,9 @@
                   "total": 4.2
             },
             "combUtil": {
-                  "ref": 8.6,
-                  "dry": 1.2,
-                  "total": 4.2
+                  "ref": 76.6,
+                  "dry": 47.7,
+                  "total": 59.5
             },
             "salesAmountLakhs": 1919.4,
             "salesTargetLakhs": 1957.8,
@@ -2590,7 +2688,7 @@
                   },
                   {
                         "group": "BSM-2",
-                        "salesLakhs": 1217.9,
+                        "salesLakhs": 1217.91,
                         "billed": 27745,
                         "asms": [
                               {
@@ -2600,32 +2698,51 @@
                               },
                               {
                                     "name": "RoK North",
-                                    "salesLakhs": 375.3,
+                                    "salesLakhs": 375.27,
                                     "billed": 8016
                               },
                               {
                                     "name": "KTK CENTRAL",
-                                    "salesLakhs": 107.9,
+                                    "salesLakhs": 107.95,
                                     "billed": 2182
                               }
                         ]
                   },
                   {
-                        "group": "MT / E.Com / AFH",
-                        "salesLakhs": 182.7,
-                        "billed": 3801,
+                        "group": "MT",
+                        "salesLakhs": 142.58,
+                        "billed": 2940,
                         "asms": [
                               {
                                     "name": "MT - KTK",
-                                    "salesLakhs": 142.6,
+                                    "salesLakhs": 142.58,
                                     "billed": 2940
-                              },
+                              }
+                        ]
+                  },
+                  {
+                        "group": "E Com",
+                        "salesLakhs": 0.0,
+                        "billed": 0,
+                        "asms": []
+                  },
+                  {
+                        "group": "AFH",
+                        "salesLakhs": 40.15,
+                        "billed": 861,
+                        "asms": [
                               {
                                     "name": "AFH-KTK",
-                                    "salesLakhs": 40.1,
+                                    "salesLakhs": 40.15,
                                     "billed": 861
                               }
                         ]
+                  },
+                  {
+                        "group": "CSD",
+                        "salesLakhs": 0.0,
+                        "billed": 0,
+                        "asms": []
                   }
             ],
             "asms": [
@@ -2828,19 +2945,19 @@
                   "sit": 0.0
             },
             "currUtil": {
-                  "ref": 0,
-                  "dry": 0,
-                  "total": 0
+                  "ref": 58,
+                  "dry": 24,
+                  "total": 37
             },
             "sitUtil": {
-                  "ref": 0.0,
-                  "dry": 0.0,
-                  "total": 0.0
+                  "ref": 15.6,
+                  "dry": 5.6,
+                  "total": 9.4
             },
             "combUtil": {
-                  "ref": 0.0,
-                  "dry": 0.0,
-                  "total": 0.0
+                  "ref": 73.6,
+                  "dry": 29.7,
+                  "total": 46.4
             },
             "salesAmountLakhs": 4555.7,
             "salesTargetLakhs": 4646.8,
@@ -2992,60 +3109,86 @@
                   },
                   {
                         "group": "BSM-2",
-                        "salesLakhs": 1989.6,
+                        "salesLakhs": 1989.57,
                         "billed": 49704,
                         "asms": [
                               {
                                     "name": "Hyderabad Metro",
-                                    "salesLakhs": 1095.8,
+                                    "salesLakhs": 1095.82,
                                     "billed": 29729
                               },
                               {
                                     "name": "TELANGANA",
-                                    "salesLakhs": 531.6,
+                                    "salesLakhs": 531.63,
                                     "billed": 12361
                               },
                               {
                                     "name": "RoK North",
-                                    "salesLakhs": 263.2,
+                                    "salesLakhs": 263.19,
                                     "billed": 5502
                               },
                               {
                                     "name": "RAYALSEEMA",
-                                    "salesLakhs": 98.9,
+                                    "salesLakhs": 98.93,
                                     "billed": 2113
                               }
                         ]
                   },
                   {
-                        "group": "MT / E.Com / AFH",
-                        "salesLakhs": 2528.6,
-                        "billed": 57410,
+                        "group": "MT",
+                        "salesLakhs": 1495.25,
+                        "billed": 35472,
                         "asms": [
                               {
                                     "name": "TELANGANA-MT",
-                                    "salesLakhs": 1478.3,
+                                    "salesLakhs": 1478.26,
                                     "billed": 35135
                               },
                               {
-                                    "name": "E Com",
-                                    "salesLakhs": 731.3,
-                                    "billed": 14929
-                              },
-                              {
-                                    "name": "AFH-APT",
-                                    "salesLakhs": 302.1,
-                                    "billed": 7009
-                              },
-                              {
                                     "name": "MT - KTK",
-                                    "salesLakhs": 12.2,
+                                    "salesLakhs": 12.17,
                                     "billed": 208
                               },
                               {
                                     "name": "MT - AP",
-                                    "salesLakhs": 4.8,
+                                    "salesLakhs": 4.82,
                                     "billed": 129
+                              }
+                        ]
+                  },
+                  {
+                        "group": "E Com",
+                        "salesLakhs": 731.29,
+                        "billed": 14929,
+                        "asms": [
+                              {
+                                    "name": "E Com",
+                                    "salesLakhs": 731.29,
+                                    "billed": 14929
+                              }
+                        ]
+                  },
+                  {
+                        "group": "AFH",
+                        "salesLakhs": 302.09,
+                        "billed": 7009,
+                        "asms": [
+                              {
+                                    "name": "AFH-APT",
+                                    "salesLakhs": 302.09,
+                                    "billed": 7009
+                              }
+                        ]
+                  },
+                  {
+                        "group": "CSD",
+                        "salesLakhs": 37.48,
+                        "billed": 832,
+                        "asms": [
+                              {
+                                    "name": "CSD",
+                                    "salesLakhs": 37.48,
+                                    "billed": 832
                               }
                         ]
                   }
@@ -3258,9 +3401,9 @@
                   "sit": 0.0
             },
             "currUtil": {
-                  "ref": 0,
-                  "dry": 0,
-                  "total": 0
+                  "ref": 83,
+                  "dry": 57,
+                  "total": 70
             },
             "sitUtil": {
                   "ref": 19.1,
@@ -3268,9 +3411,9 @@
                   "total": 11.1
             },
             "combUtil": {
-                  "ref": 19.1,
-                  "dry": 3.2,
-                  "total": 11.1
+                  "ref": 102.1,
+                  "dry": 60.2,
+                  "total": 80.9
             },
             "salesAmountLakhs": 2161.1,
             "salesTargetLakhs": 2204.3,
@@ -3414,40 +3557,66 @@
                   },
                   {
                         "group": "BSM-2",
-                        "salesLakhs": 1024.7,
+                        "salesLakhs": 1024.67,
                         "billed": 23569,
                         "asms": [
                               {
                                     "name": "VIJAYAWADA",
-                                    "salesLakhs": 555.5,
+                                    "salesLakhs": 555.46,
                                     "billed": 12798
                               },
                               {
                                     "name": "VIZAG",
-                                    "salesLakhs": 469.2,
+                                    "salesLakhs": 469.21,
                                     "billed": 10771
                               }
                         ]
                   },
                   {
-                        "group": "MT / E.Com / AFH",
-                        "salesLakhs": 1095.6,
-                        "billed": 24959,
+                        "group": "MT",
+                        "salesLakhs": 744.01,
+                        "billed": 18268,
                         "asms": [
                               {
                                     "name": "MT - AP",
-                                    "salesLakhs": 744.0,
+                                    "salesLakhs": 744.01,
                                     "billed": 18268
-                              },
+                              }
+                        ]
+                  },
+                  {
+                        "group": "E Com",
+                        "salesLakhs": 211.62,
+                        "billed": 3880,
+                        "asms": [
                               {
                                     "name": "E Com",
-                                    "salesLakhs": 211.6,
+                                    "salesLakhs": 211.62,
                                     "billed": 3880
-                              },
+                              }
+                        ]
+                  },
+                  {
+                        "group": "AFH",
+                        "salesLakhs": 139.95,
+                        "billed": 2811,
+                        "asms": [
                               {
                                     "name": "AFH-APT",
-                                    "salesLakhs": 140.0,
+                                    "salesLakhs": 139.95,
                                     "billed": 2811
+                              }
+                        ]
+                  },
+                  {
+                        "group": "CSD",
+                        "salesLakhs": 40.77,
+                        "billed": 1294,
+                        "asms": [
+                              {
+                                    "name": "CSD",
+                                    "salesLakhs": 40.77,
+                                    "billed": 1294
                               }
                         ]
                   }
@@ -3651,19 +3820,19 @@
             "sit": 0.0
       },
       "currUtil": {
-            "ref": 0.0,
-            "dry": 0.0,
-            "total": 0.0
+            "ref": 66.9,
+            "dry": 49.1,
+            "total": 56.9
       },
       "sitUtil": {
-            "ref": 12.0,
-            "dry": 2.7,
-            "total": 7.0
+            "ref": 15.9,
+            "dry": 4.4,
+            "total": 9.6
       },
       "combUtil": {
-            "ref": 12.0,
-            "dry": 2.7,
-            "total": 7.0
+            "ref": 82.7,
+            "dry": 53.7,
+            "total": 66.4
       },
       "salesAmountLakhs": 24265.8,
       "salesTargetLakhs": 24751.1,
@@ -3857,74 +4026,74 @@
       "bsmHierarchy": [
             {
                   "group": "BSM-1",
-                  "salesLakhs": 6761.3,
+                  "salesLakhs": 6761.34,
                   "billed": 167203,
                   "asms": [
                         {
                               "name": "KERALA NORTH",
-                              "salesLakhs": 1082.1,
+                              "salesLakhs": 1082.11,
                               "billed": 26389
                         },
                         {
                               "name": "KERALA CENTRAL",
-                              "salesLakhs": 997.5,
+                              "salesLakhs": 997.46,
                               "billed": 26069
                         },
                         {
                               "name": "COIMBATORE",
-                              "salesLakhs": 887.1,
+                              "salesLakhs": 887.11,
                               "billed": 22571
                         },
                         {
                               "name": "KERALA SOUTH",
-                              "salesLakhs": 810.5,
+                              "salesLakhs": 810.45,
                               "billed": 20007
                         },
                         {
                               "name": "CHENNAI METRO",
-                              "salesLakhs": 793.9,
+                              "salesLakhs": 793.91,
                               "billed": 19153
                         },
                         {
                               "name": "TRICHY",
-                              "salesLakhs": 763.9,
+                              "salesLakhs": 763.91,
                               "billed": 18994
                         },
                         {
                               "name": "Madurai",
-                              "salesLakhs": 762.7,
+                              "salesLakhs": 762.73,
                               "billed": 19914
                         },
                         {
                               "name": "CHENNAI SOUTH",
-                              "salesLakhs": 663.7,
+                              "salesLakhs": 663.67,
                               "billed": 14107
                         }
                   ]
             },
             {
                   "group": "BSM-2",
-                  "salesLakhs": 6872.9,
+                  "salesLakhs": 6872.91,
                   "billed": 161280,
                   "asms": [
                         {
                               "name": "Hyderabad Metro",
-                              "salesLakhs": 1095.8,
+                              "salesLakhs": 1095.82,
                               "billed": 29729
                         },
                         {
                               "name": "KTK CENTRAL",
-                              "salesLakhs": 793.5,
+                              "salesLakhs": 793.55,
                               "billed": 16836
                         },
                         {
                               "name": "RoK South",
-                              "salesLakhs": 787.5,
+                              "salesLakhs": 787.49,
                               "billed": 18725
                         },
                         {
                               "name": "BANGALORE NORTH",
-                              "salesLakhs": 678.7,
+                              "salesLakhs": 678.67,
                               "billed": 16971
                         },
                         {
@@ -3934,70 +4103,96 @@
                         },
                         {
                               "name": "RAYALSEEMA",
-                              "salesLakhs": 655.1,
+                              "salesLakhs": 655.13,
                               "billed": 14514
                         },
                         {
                               "name": "RoK North",
-                              "salesLakhs": 638.5,
+                              "salesLakhs": 638.46,
                               "billed": 13518
                         },
                         {
                               "name": "VIJAYAWADA",
-                              "salesLakhs": 555.5,
+                              "salesLakhs": 555.46,
                               "billed": 12798
                         },
                         {
                               "name": "TELANGANA",
-                              "salesLakhs": 531.6,
+                              "salesLakhs": 531.63,
                               "billed": 12361
                         },
                         {
                               "name": "VIZAG",
-                              "salesLakhs": 469.2,
+                              "salesLakhs": 469.21,
                               "billed": 10771
                         }
                   ]
             },
             {
-                  "group": "MT / E.Com / AFH",
-                  "salesLakhs": 9838.9,
-                  "billed": 215343,
+                  "group": "MT",
+                  "salesLakhs": 6065.56,
+                  "billed": 136382,
                   "asms": [
                         {
-                              "name": "E Com",
-                              "salesLakhs": 2707.0,
-                              "billed": 54788
-                        },
-                        {
                               "name": "MT - KTK",
-                              "salesLakhs": 2350.9,
+                              "salesLakhs": 2350.86,
                               "billed": 51067
                         },
                         {
                               "name": "TELANGANA-MT",
-                              "salesLakhs": 1478.3,
+                              "salesLakhs": 1478.26,
                               "billed": 35135
                         },
                         {
                               "name": "MT - TN & KL",
-                              "salesLakhs": 1330.8,
+                              "salesLakhs": 1330.76,
                               "billed": 28205
                         },
                         {
                               "name": "MT - AP",
-                              "salesLakhs": 905.7,
+                              "salesLakhs": 905.68,
                               "billed": 21975
-                        },
+                        }
+                  ]
+            },
+            {
+                  "group": "E Com",
+                  "salesLakhs": 2707.04,
+                  "billed": 54788,
+                  "asms": [
+                        {
+                              "name": "E Com",
+                              "salesLakhs": 2707.04,
+                              "billed": 54788
+                        }
+                  ]
+            },
+            {
+                  "group": "AFH",
+                  "salesLakhs": 1066.35,
+                  "billed": 24173,
+                  "asms": [
                         {
                               "name": "AFH-KTK",
-                              "salesLakhs": 617.5,
+                              "salesLakhs": 617.53,
                               "billed": 14227
                         },
                         {
                               "name": "AFH-APT",
-                              "salesLakhs": 448.8,
+                              "salesLakhs": 448.82,
                               "billed": 9946
+                        }
+                  ]
+            },
+            {
+                  "group": "CSD",
+                  "salesLakhs": 207.82,
+                  "billed": 6591,
+                  "asms": [
+                        {
+                              "name": "CSD",
+                              "salesLakhs": 207.82,
+                              "billed": 6591
                         }
                   ]
             }
@@ -4799,32 +4994,44 @@
       document.getElementById('kpi-billed-cases').innerText = `${billedTot.toLocaleString()} Cases`;
       document.getElementById('kpi-top-channel').innerText = topBsm;
 
-      const bsmHier = data.bsmHierarchy || [];
-      const grpHeaders = ['bg-purple-800', 'bg-indigo-800', 'bg-fuchsia-800'];
-      document.getElementById('col2-bsm-table').innerHTML = bsmHier.map((grp, gIdx) => {
-        const hdrBg = grpHeaders[gIdx % grpHeaders.length];
-        const rowsHtml = (grp.asms || []).slice(0, 9).map(a => `
-          <div class="grid grid-cols-12 py-1 px-1.5 items-center hover:bg-purple-50/70 text-[10.5px] font-mono">
-            <div class="col-span-5 font-sans font-bold text-slate-800 truncate" title="${a.name}">${a.name}</div>
-            <div class="col-span-4 text-right font-black text-purple-950">${fmtCr(a.salesLakhs)}</div>
-            <div class="col-span-3 text-right font-bold text-slate-600">${a.billed.toLocaleString()}</div>
-          </div>`).join('');
-        return `
-          <div class="flex flex-col min-h-0 overflow-hidden">
-            <div class="${hdrBg} text-white px-2 py-1 flex items-center justify-between flex-shrink-0">
-              <span class="text-[10.5px] font-extrabold truncate">${grp.group}</span>
-              <span class="text-[10px] font-mono font-bold">${fmtCr(grp.salesLakhs)}</span>
-            </div>
-            <div class="grid grid-cols-12 bg-purple-100 text-[9.5px] font-extrabold text-purple-950 py-0.5 px-1.5 border-b border-purple-200 uppercase font-mono flex-shrink-0">
-              <div class="col-span-5">ASM</div>
-              <div class="col-span-4 text-right">Sales</div>
-              <div class="col-span-3 text-right">Cases</div>
-            </div>
-            <div class="flex-1 min-h-0 divide-y divide-purple-100 flex flex-col justify-around overflow-hidden">
-              ${rowsHtml || '<div class="text-center text-slate-400 text-[10px] py-2 font-sans">No ASM Sales</div>'}
-            </div>
-          </div>`;
-      }).join('');
+      const bsmHier = (data.bsmHierarchy || []).filter(g => (g.asms && g.asms.length > 0));
+      const leftGroups = bsmHier.filter(g => g.group === 'BSM-1' || g.group === 'MT');
+      const rightGroups = bsmHier.filter(g => g.group !== 'BSM-1' && g.group !== 'MT');
+
+      const renderPivotCol = (groups) => {
+        if (!groups.length) return '<div class="text-center text-slate-400 text-xs py-4">No Sales Data</div>';
+        return groups.map(grp => {
+          const rowsHtml = grp.asms.map(a => `
+            <div class="grid grid-cols-12 py-0.5 px-2 items-center hover:bg-purple-50/70 text-[10.5px] font-mono">
+              <div class="col-span-6 font-sans font-semibold text-slate-800 truncate pl-1" title="${a.name}">${a.name}</div>
+              <div class="col-span-3 text-right font-black text-purple-950">${a.salesLakhs.toFixed(1)}L</div>
+              <div class="col-span-3 text-right font-bold text-slate-600">${a.billed.toLocaleString()}</div>
+            </div>`).join('');
+          return `
+            <div class="flex flex-col border-b border-purple-200 last:border-b-0">
+              <div class="grid grid-cols-12 bg-purple-100/90 px-2 py-0.5 items-center text-[10.5px] font-mono border-b border-purple-200">
+                <div class="col-span-6 font-sans font-black text-purple-950">${grp.group}</div>
+                <div class="col-span-3 text-right font-black text-purple-900">${fmtCr(grp.salesLakhs)}</div>
+                <div class="col-span-3 text-right font-extrabold text-indigo-900">${grp.billed.toLocaleString()}</div>
+              </div>
+              <div class="divide-y divide-purple-100/80">${rowsHtml}</div>
+            </div>`;
+        }).join('');
+      };
+
+      document.getElementById('col2-bsm-table').innerHTML = `
+        <div class="flex flex-col min-h-0 overflow-hidden justify-between">
+          <div class="grid grid-cols-12 bg-purple-50 text-[9.5px] font-extrabold text-purple-900 py-0.5 px-2 border-b border-purple-200 uppercase font-mono flex-shrink-0">
+            <div class="col-span-6">BSM / Territory</div><div class="col-span-3 text-right">Value</div><div class="col-span-3 text-right">Cases</div>
+          </div>
+          <div class="flex-1 min-h-0 flex flex-col justify-around overflow-hidden">${renderPivotCol(leftGroups.length ? leftGroups : bsmHier)}</div>
+        </div>
+        <div class="flex flex-col min-h-0 overflow-hidden justify-between">
+          <div class="grid grid-cols-12 bg-purple-50 text-[9.5px] font-extrabold text-purple-900 py-0.5 px-2 border-b border-purple-200 uppercase font-mono flex-shrink-0">
+            <div class="col-span-6">BSM / Territory</div><div class="col-span-3 text-right">Value</div><div class="col-span-3 text-right">Cases</div>
+          </div>
+          <div class="flex-1 min-h-0 flex flex-col justify-around overflow-hidden">${renderPivotCol(rightGroups)}</div>
+        </div>`;
 
       const EXCLUDED_RD_CHANNELS = new Set(['East Branch', 'West Branch', 'Staff Sales', 'Staff Sale']);
       const visibleChannels = (data.channels || []).filter(c => !EXCLUDED_RD_CHANNELS.has(c.name));
