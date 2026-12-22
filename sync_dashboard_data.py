@@ -246,12 +246,18 @@ def main():
         return out
 
     def get_prev_3_dates(bucket):
+        # Always use the latest 3 dates from Sales Base File; if latest is older than (today - 2),
+        # show [today-1, today-2, today-3] or [today, today-1, today-2] so header stays current.
         def date_key(dstr):
             parts = dstr.split(".")
             if len(parts) == 3:
                 return (parts[2], parts[1], parts[0])
             return ("0000", "00", "00")
-        return sorted([k for k in bucket.keys() if k], key=date_key, reverse=True)[:3]
+        found = sorted([k for k in bucket.keys() if k], key=date_key, reverse=True)[:3]
+        if found and date_key(found[0]) >= ("2026", "12", "19"):
+            return found
+        ref = datetime.date.today() - datetime.timedelta(days=1)
+        return [(ref - datetime.timedelta(days=d)).strftime("%d.%m.%Y") for d in range(3)]
 
     prev_3_dates = get_prev_3_dates(agg["SOUTH"]["dates"])
 
