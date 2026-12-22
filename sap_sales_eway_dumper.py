@@ -15,10 +15,15 @@ Note: Paste your exact recorded SAP GUI steps inside `run_sales_dump_steps()` an
 import os
 import sys
 import time
+import shutil
 import datetime
 import ctypes
 from ctypes import wintypes
 import argparse
+
+
+class SAPAuthenticationError(RuntimeError):
+    """Raised when SAP GUI is not logged in, session expired, or MFA/SSO re-auth is required."""
 
 
 # ---------------------------------------------------------------------------
@@ -31,6 +36,11 @@ SALES_DUMP_FILENAME = "sales_{date_dot}.xls"
 EWAY_DUMP_FILENAME = "eway_{date_dot}.XLSX"
 MATERIAL_MASTER_KEYWORDS = ["material master", "material_master", "sku master"]
 SOUTH_PLANT_WILDCARDS = ["*7c", "*7z", "*7t", "*8r", "*8v", "*8y", "*8t", "*8u"]
+SOUTH_7_CODES = {"IN7C", "IN7E", "IN7T", "IN7Z", "IN8R", "IN8V", "IN8Y"}
+
+
+def _norm_hdr(s):
+    return "".join(ch for ch in str(s or "").lower() if ch.isalnum())
 
 
 # ---------------------------------------------------------------------------
@@ -47,8 +57,72 @@ class SAPSalesEwayDumper:
         print(f"[{ts}] [{level}] {msg}")
 
     # -----------------------------------------------------------------------
-    # 1. CONNECT TO SAP GUI SESSION (Same pattern as app.py)
+    # 1. CONNECT & VALIDATE SAP GUI SESSION (No credential storage / MFA safe)
     # -----------------------------------------------------------------------
+    def validate_sap_session(self, session):
+        """
+        Verify that an attached SAP GUI session is actually authenticated and usable
+        (not on the login screen, not expired, and not showing an auth error).
+        Never bypasses SSO/MFA or stores credentials.
+        """
+        try:
+            info = session.Info
+            user = str(getattr(info, "User", "") or "").strip()
+            sys_name = str(getattr(info, "SystemName", "") or "").strip()
+            tcode = str(getattr(info, "Transaction", "") or "").strip()
+            client = str(getattr(info, "Client", "") or "").strip()
+        except Exception as e:
+            raise SAPAuthenticationError(
+                f"SAP session appears expired or disconnected (cannot read session.Info): {e}"
+            ) from e
+
+        # Detect SAP login screen directly
+        try:
+            session.findById("wnd[0]/usr/txtRSYST-BNAME")
+            raise SAPAuthenticationError(
+                "SAP session is on the login screen (unauthenticated / expired). Please complete SSO/login manually."
+            )
+        except SAPAuthenticationError:
+            raise
+        except Exception:
+            pass
+
+        if not user:
+            raise SAPAuthenticationError(
+                "SAP session has no active logged-in user (session expired or pending SSO/MFA). Please log in manually."
+            )
+
+        self.log(f"SAP session validated: System={sys_name}, Client={client}, User={user}, TCode={tcode}", "SUCCESS")
+        return {"system": sys_name, "client": client, "user": user, "transaction": tcode}
+
+    def read_status_bar(self, session):
+        """Return (msg_type, msg_text) from SAP status bar wnd[0]/sbar."""
+        try:
+            sb = session.findById("wnd[0]/sbar")
+            return str(getattr(sb, "MessageType", "") or "").strip().upper(), str(getattr(sb, "Text", "") or "").strip()
+        except Exception:
+            return "", ""
+
+    def wait_until_ready(self, session, timeout_sec=180):
+        """Wait for SAP session.Busy to clear with timeout."""
+        start = time.time()
+        while getattr(session, "Busy", False):
+            if time.time() - start > timeout_sec:
+                raise TimeoutError(f"SAP session stayed busy for over {timeout_sec}s.")
+            time.sleep(1.0)
+
+    def _check_sbar_for_abort(self, session, context):
+        mtype, mtext = self.read_status_bar(session)
+        if mtype in ("E", "A"):
+            raise RuntimeError(f"SAP {context} error [{mtype}]: {mtext}")
+        low = mtext.lower()
+        if any(p in low for p in ("no authorization", "you are not authorized", "session expired", "log on again")):
+            raise SAPAuthenticationError(f"SAP {context} auth/permission error: {mtext}")
+        if any(p in low for p in ("no data", "no list", "no records found", "no entries found")):
+            raise RuntimeError(f"SAP {context} returned no data: {mtext}")
+        if mtext:
+            self.log(f"SAP status ({context}) [{mtype or 'I'}]: {mtext}")
+
     def connect_sap_session(self):
         try:
             import pythoncom
@@ -62,7 +136,7 @@ class SAPSalesEwayDumper:
         try:
             sap_gui_auto = win32com.client.GetObject("SAPGUI")
         except Exception as e:
-            raise RuntimeError("SAP GUI is not running. Please open SAP Logon and log in first.") from e
+            raise SAPAuthenticationError("SAP GUI is not running. Please open SAP Logon and log in first.") from e
 
         application = getattr(sap_gui_auto, "GetScriptingEngine", None)
         if not application:
@@ -71,7 +145,7 @@ class SAPSalesEwayDumper:
             )
 
         if application.Children.Count == 0:
-            raise RuntimeError("No open SAP connections found. Please log in to your SAP system.")
+            raise SAPAuthenticationError("No open SAP connections found. Please log in to your SAP system.")
 
         session = None
         for i in range(application.Children.Count):
@@ -82,7 +156,6 @@ class SAPSalesEwayDumper:
                     sess_sys = sess.Info.SystemName
                     if self.system_name and sess_sys.strip().upper() == self.system_name.strip().upper():
                         session = sess
-                        self.log(f"Connected to SAP system '{sess_sys}'.", "SUCCESS")
                         break
                 except Exception:
                     pass
@@ -91,7 +164,8 @@ class SAPSalesEwayDumper:
 
         if not session:
             session = application.Children(0).Children(0)
-            self.log("Attached to primary active SAP session.", "SUCCESS")
+
+        self.validate_sap_session(session)
 
         try:
             session.findById("wnd[0]").maximize()
@@ -99,6 +173,98 @@ class SAPSalesEwayDumper:
             pass
 
         return session
+
+    # -----------------------------------------------------------------------
+    # 1b. EXPORT VALIDATION & ATOMIC COMMIT HELPERS (Never overwrite good dumps)
+    # -----------------------------------------------------------------------
+    def _staging_path(self, target_path):
+        staging_dir = os.path.join(os.path.dirname(target_path), "_staging")
+        os.makedirs(staging_dir, exist_ok=True)
+        return os.path.join(staging_dir, os.path.basename(target_path))
+
+    def validate_sales_export(self, filepath):
+        """Validate SAP YOTC_IN_PRICE tab-delimited export before committing."""
+        if not os.path.exists(filepath):
+            raise RuntimeError(f"Sales dump file missing: {filepath}")
+        size = os.path.getsize(filepath)
+        if size < 100:
+            raise RuntimeError(f"Sales dump file appears empty/incomplete ({size} bytes): {filepath}")
+
+        south_hits = 0
+        for enc in ("utf-16-le", "utf-8-sig", "utf-8", "cp1252"):
+            try:
+                with open(filepath, "r", encoding=enc, errors="strict") as f:
+                    for line in f:
+                        parts = [p.strip() for p in line.split("\t")]
+                        if len(parts) < 10:
+                            continue
+                        for p in parts[:3]:
+                            if "-" in p and p.split("-", 1)[0].strip() in SOUTH_7_CODES:
+                                south_hits += 1
+                                break
+                if south_hits > 0:
+                    return south_hits
+            except Exception:
+                continue
+
+        raise RuntimeError(
+            f"Sales dump validation failed: no valid South Depot rows found in {filepath} ({size:,} bytes)."
+        )
+
+    def validate_eway_export(self, filepath):
+        """Validate SAP ZEWAY_TOOL .XLSX export before committing."""
+        if not os.path.exists(filepath):
+            raise RuntimeError(f"EWB dump file missing: {filepath}")
+        size = os.path.getsize(filepath)
+        if size < 500:
+            raise RuntimeError(f"EWB dump file appears empty/incomplete ({size} bytes): {filepath}")
+
+        if filepath.lower().endswith((".xlsx", ".xlsm")):
+            import openpyxl
+            try:
+                wb = openpyxl.load_workbook(filepath, read_only=True, data_only=True)
+            except Exception as e:
+                raise RuntimeError(f"EWB XLSX export is corrupted or unreadable: {e}") from e
+            try:
+                ws = wb.active
+                hdr = None
+                data_rows = 0
+                for i, r in enumerate(ws.iter_rows(values_only=True)):
+                    if i == 0:
+                        hdr = [_norm_hdr(c) for c in r]
+                        continue
+                    if any(c is not None and str(c).strip() != "" for c in r):
+                        data_rows += 1
+                if not hdr:
+                    raise RuntimeError("EWB XLSX export has no header row.")
+                has_inv = any("invoice" in h or "billing" in h for h in hdr)
+                has_ewb = any("eway" in h or "ewb" in h for h in hdr)
+                if not (has_inv and has_ewb):
+                    raise RuntimeError(f"EWB XLSX export missing expected Invoice/EWB headers. Found: {hdr[:15]}")
+                if data_rows == 0:
+                    raise RuntimeError("EWB XLSX export contains header only (0 data rows).")
+                return data_rows
+            finally:
+                wb.close()
+
+        # Fallback text validation
+        lines = 0
+        for enc in ("utf-16-le", "utf-8-sig", "utf-8", "cp1252"):
+            try:
+                with open(filepath, "r", encoding=enc, errors="strict") as f:
+                    for line in f:
+                        if "\t" in line and line.strip():
+                            lines += 1
+                if lines > 1:
+                    return lines - 1
+            except Exception:
+                continue
+        raise RuntimeError(f"EWB export validation failed: insufficient data in {filepath}.")
+
+    def _commit_staged_file(self, staged_path, target_path):
+        self.close_excel_if_open(target_path)
+        shutil.move(staged_path, target_path)
+        self.log(f"Validated & committed dump -> {target_path} ({os.path.getsize(target_path):,} bytes)", "SUCCESS")
 
     # -----------------------------------------------------------------------
     # 2. EXCEL LOCK & SAP SECURITY POPUP HELPERS (From app.py)
@@ -245,11 +411,15 @@ class SAPSalesEwayDumper:
         # Execute report (F8)
         session.findById("wnd[0]/tbar[1]/btn[8]").press()
         time.sleep(2.0)
-        busy_start = time.time()
-        while getattr(session, "Busy", False) and (time.time() - busy_start < 180):
-            time.sleep(1.0)
+        self.wait_until_ready(session, timeout_sec=180)
+        self._check_sbar_for_abort(session, "Sales Dump")
 
-        self.save_local_file_with_tabs(session, target_path)
+        # Export to staging path, validate, and only then overwrite target_path
+        staged_path = self._staging_path(target_path)
+        self.save_local_file_with_tabs(session, staged_path)
+        row_cnt = self.validate_sales_export(staged_path)
+        self.log(f"Sales dump validation passed ({row_cnt:,} South depot rows).", "SUCCESS")
+        self._commit_staged_file(staged_path, target_path)
 
     # -----------------------------------------------------------------------
     # 4. E-WAY BILL DUMP (T-Code: ZEWAY_TOOL, Variant: pending_SB, Export: &XXL)
@@ -262,8 +432,6 @@ class SAPSalesEwayDumper:
         today = datetime.date.today()
         first_of_month = today.replace(day=1).strftime("%m/%d/%Y")
         to_date = today.strftime("%m/%d/%Y")
-        filename = os.path.basename(target_path)
-        directory = os.path.dirname(target_path)
 
         self.log(f"Running E-Way Bill Dump (ZEWAY_TOOL | Variant: pending_SB) {first_of_month} -> {to_date}...")
         try:
@@ -292,12 +460,14 @@ class SAPSalesEwayDumper:
         # Execute report (F8)
         session.findById("wnd[0]/tbar[1]/btn[8]").press()
         time.sleep(2.0)
-        busy_start = time.time()
-        while getattr(session, "Busy", False) and (time.time() - busy_start < 180):
-            time.sleep(1.0)
+        self.wait_until_ready(session, timeout_sec=180)
+        self._check_sbar_for_abort(session, "EWB Dump")
 
-        # Export via ALV Toolbar (&MB_EXPORT -> &XXL)
-        self.close_excel_if_open(target_path)
+        # Export via ALV Toolbar (&MB_EXPORT -> &XXL) to staging path first
+        staged_path = self._staging_path(target_path)
+        staged_dir = os.path.dirname(staged_path)
+        staged_name = os.path.basename(staged_path)
+        self.close_excel_if_open(staged_path)
         shell = session.findById("wnd[0]/usr/cntlCUSTOM/shellcont/shell")
         shell.pressToolbarContextButton("&MB_EXPORT")
         shell.selectContextMenuItem("&XXL")
@@ -306,8 +476,8 @@ class SAPSalesEwayDumper:
         # Handle SAP XXL Export dialog (set Directory & Filename)
         for _ in range(3):
             try:
-                session.findById("wnd[1]/usr/ctxtDY_PATH").text = directory
-                session.findById("wnd[1]/usr/ctxtDY_FILENAME").text = filename
+                session.findById("wnd[1]/usr/ctxtDY_PATH").text = staged_dir
+                session.findById("wnd[1]/usr/ctxtDY_FILENAME").text = staged_name
                 session.findById("wnd[1]/tbar[0]/btn[11]").press()
                 break
             except Exception:
@@ -324,12 +494,12 @@ class SAPSalesEwayDumper:
             else:
                 time.sleep(0.5)
 
-        # SAP XXL auto-opens Excel when done; close it cleanly so pipeline can read it
+        # SAP XXL auto-opens Excel when done; close it cleanly so pipeline can validate it
         time.sleep(2.0)
-        self.close_excel_if_open(target_path)
-        if not os.path.exists(target_path) or os.path.getsize(target_path) == 0:
-            raise RuntimeError(f"SAP EWB XXL export failed or created empty file: {target_path}")
-        self.log(f"Saved EWB dump -> {target_path} ({os.path.getsize(target_path):,} bytes)", "SUCCESS")
+        self.close_excel_if_open(staged_path)
+        row_cnt = self.validate_eway_export(staged_path)
+        self.log(f"EWB dump validation passed ({row_cnt:,} records).", "SUCCESS")
+        self._commit_staged_file(staged_path, target_path)
 
     # -----------------------------------------------------------------------
     # 5. OUTLOOK CLASSIC: CHECK MATERIAL MASTER MAIL (TODAY OR YESTERDAY)
@@ -445,15 +615,15 @@ class SAPSalesEwayDumper:
     # 6. MAIN RUNNER
     # -----------------------------------------------------------------------
     def run(self, simulate=False, check_mail=True):
-        today_str = datetime.datetime.now().strftime("%d-%m-%Y")
         today_dot = datetime.datetime.now().strftime("%d.%m.%Y")
-        sales_path = os.path.join(self.export_dir, SALES_DUMP_FILENAME.format(date=today_str))
+        sales_path = os.path.join(self.export_dir, SALES_DUMP_FILENAME.format(date_dot=today_dot))
         eway_path = os.path.join(self.export_dir, EWAY_DUMP_FILENAME.format(date_dot=today_dot))
 
         if simulate:
             self.log("=== SIMULATION MODE (No live SAP / Outlook calls) ===")
-            self.log(f"[SIM] Would connect to SAPGUI and export Sales Dump -> {sales_path}")
-            self.log(f"[SIM] Would connect to SAPGUI and export EWB Dump   -> {eway_path}")
+            self.log(f"[SIM] Would validate SAP session (User, System, not login screen / expired).")
+            self.log(f"[SIM] Would export Sales Dump -> _staging -> validate -> {sales_path}")
+            self.log(f"[SIM] Would export EWB Dump   -> _staging -> validate -> {eway_path}")
             if check_mail:
                 self.log("[SIM] Would scan Outlook Classic Inbox (today/yesterday) for Material Master attachment.")
             self.log("=== Simulation complete ===")
@@ -470,9 +640,18 @@ class SAPSalesEwayDumper:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="SAP Sales & EWB Dumper + Outlook Material Master Checker")
     parser.add_argument("--simulate", action="store_true", help="Run in simulation mode without SAP/Outlook")
+    parser.add_argument("--check-session", action="store_true", help="Only verify SAP GUI scripting & authenticated session")
     parser.add_argument("--no-mail", action="store_true", help="Skip Outlook Classic Material Master check")
     parser.add_argument("--out", default=DEFAULT_EXPORT_DIR, help="Output folder for SAP dumps")
     args = parser.parse_args()
 
     dumper = SAPSalesEwayDumper(export_dir=args.out)
+    if args.check_session:
+        try:
+            dumper.connect_sap_session()
+            print("[PASS] SAP GUI session is active and authenticated.")
+            sys.exit(0)
+        except Exception as ex:
+            print(f"[FAIL] {ex}")
+            sys.exit(1)
     dumper.run(simulate=args.simulate, check_mail=not args.no_mail)

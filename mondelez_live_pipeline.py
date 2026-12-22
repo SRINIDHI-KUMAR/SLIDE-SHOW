@@ -221,22 +221,31 @@ class MondelezLivePipeline:
         sales_path = self.sales_file or os.path.join(DUMPS_DIR, f"sales_{today_dot}.xls")
         eway_path = self.eway_file or os.path.join(DUMPS_DIR, f"eway_{today_dot}.XLSX")
 
+        session = None
+        if not (self.sales_file and self.eway_file) and not self.simulate:
+            try:
+                session = self.dumper.connect_sap_session()
+            except Exception as ex:
+                self.log(f"SAP session unavailable / auth required (existing data preserved): {ex}", "ERROR")
+                self.results["errors"].append(f"SAP auth/session error: {ex}")
+                self.results["sap_auth_ok"] = False
+                return (sales_path if self.sales_file and os.path.exists(sales_path) else None,
+                        eway_path if self.eway_file and os.path.exists(eway_path) else None)
+            self.results["sap_auth_ok"] = True
+
         if self.sales_file:
             if not os.path.exists(sales_path):
                 raise FileNotFoundError(f"Sales dump file not found: {sales_path}")
-            self.log(f"Using provided Sales Dump file: {sales_path}", "SUCCESS")
+            cnt = self.dumper.validate_sales_export(sales_path)
+            self.log(f"Using validated local Sales Dump file: {sales_path} ({cnt:,} South rows)", "SUCCESS")
             self.results["sales_updated"] = True
         elif self.simulate:
             self.log(f"[SIM] Fetching SAP Sales Dump (yotc_in_price, today cumulative) -> {sales_path}")
             self.results["sales_updated"] = True
         else:
             try:
-                session = self.dumper.connect_sap_session()
                 self.dumper.run_sales_dump_steps(session, sales_path)
-                if os.path.exists(sales_path) and os.path.getsize(sales_path) > 0:
-                    self.results["sales_updated"] = True
-                else:
-                    raise RuntimeError("Sales Dump file empty or not created.")
+                self.results["sales_updated"] = True
             except Exception as ex:
                 self.log(f"SAP Sales Dump failed (existing data preserved): {ex}", "ERROR")
                 self.results["errors"].append(f"Sales Dump error: {ex}")
@@ -245,19 +254,16 @@ class MondelezLivePipeline:
         if self.eway_file:
             if not os.path.exists(eway_path):
                 raise FileNotFoundError(f"EWB dump file not found: {eway_path}")
-            self.log(f"Using provided EWB Dump file: {eway_path}", "SUCCESS")
+            cnt = self.dumper.validate_eway_export(eway_path)
+            self.log(f"Using validated local EWB Dump file: {eway_path} ({cnt:,} records)", "SUCCESS")
             self.results["ewb_updated"] = True
         elif self.simulate:
             self.log(f"[SIM] Fetching SAP EWB Dump (ZEWAY_TOOL, 1st to today) -> {eway_path}")
             self.results["ewb_updated"] = True
         else:
             try:
-                session = self.dumper.connect_sap_session()
                 self.dumper.run_eway_dump_steps(session, eway_path)
-                if os.path.exists(eway_path) and os.path.getsize(eway_path) > 0:
-                    self.results["ewb_updated"] = True
-                else:
-                    raise RuntimeError("EWB Dump file empty or not created.")
+                self.results["ewb_updated"] = True
             except Exception as ex:
                 self.log(f"SAP EWB Dump failed (existing data preserved): {ex}", "ERROR")
                 self.results["errors"].append(f"EWB Dump error: {ex}")
@@ -929,6 +935,12 @@ class MondelezLivePipeline:
             self.log(f"Schedule '{self.schedule}': Retaining Morning Stock & Warehouse Utilization.")
 
         sales_path, eway_path = self.fetch_sap_sales_and_ewb()
+        if not self.simulate and not (stock_path or sales_path or eway_path):
+            self.log("No valid new dumps fetched; preserving previous workbook & dashboard snapshot.", "WARN")
+            self.save_status()
+            self.log(f"=== {self.schedule.upper()} SCHEDULE SKIPPED (PRIOR DATA RETAINED) | Summary: {json.dumps(self.results)} ===")
+            return self.results
+
         self.update_tracker_workbook(stock_path, sales_path, eway_path)
         self.sync_dashboard()
         self.save_status()
