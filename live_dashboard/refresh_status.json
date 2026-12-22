@@ -1,0 +1,15 @@
+{
+  "stock_last_refreshed": "21-Dec-2026 11:51 PM",
+  "sales_dispatch_last_refreshed": "21-Dec-2026 11:51 PM",
+  "last_schedule": "evening",
+  "last_result": {
+    "schedule": "evening",
+    "run_at": "21-Dec-2026 11:51 PM",
+    "stock_updated": false,
+    "sales_updated": true,
+    "ewb_updated": true,
+    "warehouse_refreshed": false,
+    "dashboard_synced": true,
+    "errors": []
+  }
+}

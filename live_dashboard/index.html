@@ -1,0 +1,4024 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full overflow-hidden">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mondelez South Region – 7-Depot Warehouse Command Center</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap');
+    
+    * {
+      font-family: 'Inter', sans-serif;
+      box-sizing: border-box;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Outfit', sans-serif;
+    }
+    
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    html, body {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    .glass-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 243, 255, 0.96) 100%);
+      border: 1px solid rgba(196, 167, 245, 0.65);
+      box-shadow: 0 8px 22px -8px rgba(76, 20, 140, 0.18);
+    }
+
+    .mdlz-header-grad {
+      background: linear-gradient(90deg, #270747 0%, #3d0f6b 55%, #4f1787 100%);
+    }
+
+    .mdlz-card-hdr {
+      background: linear-gradient(90deg, #471188 0%, #6d22c9 100%);
+      color: #ffffff;
+    }
+
+    .mdlz-bar-grad {
+      background: linear-gradient(180deg, #8b3dff 0%, #52159e 100%);
+    }
+
+    .mdlz-hbar-grad {
+      background: linear-gradient(90deg, #52159e 0%, #8b3dff 100%);
+    }
+
+    .mdlz-footer-grad {
+      background: linear-gradient(90deg, #26044d 0%, #52159e 58%, #390b73 100%);
+    }
+
+    /* Utilization Table Styling */
+    .util-header-purple {
+      background-color: #551a8b;
+      color: #ffffff;
+    }
+    .util-sub-purple {
+      background-color: #3b0764;
+      color: #ffffff;
+    }
+    .util-red {
+      background-color: #f87171 !important;
+      color: #111827 !important;
+      font-weight: 700;
+    }
+    .util-yellow {
+      background-color: #fde047 !important;
+      color: #111827 !important;
+      font-weight: 700;
+    }
+    .util-green {
+      background-color: #86efac !important;
+      color: #111827 !important;
+      font-weight: 700;
+    }
+
+    /* Pipeline Flow Animation */
+    .pipeline-flow-fast {
+      animation: dashFlowFast 1.2s linear infinite;
+    }
+    @keyframes dashFlowFast {
+      to { stroke-dashoffset: -44; }
+    }
+
+    /* Targeted Depot Map Zoom-In & Zoom-Out Dive Animations (Slow & Smooth) */
+    #pipeline-container {
+      transition: transform 1.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.3s cubic-bezier(0.25, 1, 0.5, 1), filter 1.3s ease;
+      transform-origin: 50% 50%;
+      will-change: transform, opacity, filter;
+    }
+    #pipeline-container.zooming-in {
+      transform: scale(3.4);
+      opacity: 0;
+      filter: blur(4px);
+      pointer-events: none;
+    }
+    #pipeline-container.zooming-out-start {
+      transform: scale(3.4);
+      opacity: 0;
+      filter: blur(4px);
+      transition: none !important;
+    }
+    #pipeline-container.zooming-out-end {
+      transform: scale(1);
+      opacity: 1;
+      filter: blur(0px);
+      transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.0s ease, filter 1.0s ease;
+    }
+
+    .zoom-land-in {
+      animation: zoomLandIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes zoomLandIn {
+      0% { transform: scale(0.92); opacity: 0; filter: blur(5px); }
+      100% { transform: scale(1); opacity: 1; filter: blur(0px); }
+    }
+
+    .zoom-leave-out {
+      animation: zoomLeaveOut 0.35s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+      pointer-events: none;
+    }
+    @keyframes zoomLeaveOut {
+      0% { transform: scale(1); opacity: 1; filter: blur(0px); }
+      100% { transform: scale(0.92); opacity: 0; filter: blur(5px); }
+    }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col select-none text-slate-900" style="background: linear-gradient(135deg, #f3ebff 0%, #e7d8ff 50%, #f6f0ff 100%);">
+
+  <!-- ========================================================================= -->
+  <!-- 1. TOP HEADER & SLIDESHOW CONTROLS (FIXED 52px) -->
+  <!-- ========================================================================= -->
+  <header class="h-[52px] mdlz-header-grad text-white px-4 flex items-center justify-between flex-shrink-0 z-30 shadow-lg border-b border-purple-400/30">
+    
+    <!-- Left: Original Mondelez Logo & Title -->
+    <div class="flex items-center gap-3">
+      <div class="bg-white rounded-lg px-2 py-0.5 shadow-sm cursor-pointer flex items-center justify-center h-[36px]" onclick="jumpToOverview()">
+        <img src="mondelez-logo.jpg" alt="Mondelēz International" class="h-[28px] w-auto object-contain" />
+      </div>
+      <div class="border-l border-white/25 pl-3 flex items-center gap-2">
+        <div>
+          <h1 class="font-extrabold text-sm sm:text-base tracking-tight text-white leading-none" id="header-main-title">
+            Live Dynamic Dashboard – South Region
+          </h1>
+          <p class="text-[10.5px] text-purple-200 font-medium leading-tight">Supply Chain Command Center • 7 Depots</p>
+        </div>
+        <span class="text-[9.5px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500 text-white shadow-sm">
+          LIVE
+        </span>
+      </div>
+    </div>
+
+    <!-- Center: Schedule & View Switcher -->
+    <div class="flex items-center gap-2">
+      <div class="hidden xl:flex items-center gap-1 bg-white/10 border border-white/20 p-0.5 rounded-lg text-[10px]">
+        <span id="sched-morning" class="px-2 py-0.5 rounded font-bold text-purple-100">11 AM Morning</span>
+        <span id="sched-afternoon" class="px-2 py-0.5 rounded font-bold text-purple-100">3 PM Afternoon</span>
+        <span id="sched-evening" class="px-2 py-0.5 rounded font-bold bg-white text-purple-950 shadow-sm">6 PM Evening</span>
+      </div>
+      <div class="flex items-center gap-1 bg-white/10 border border-white/20 p-0.5 rounded-lg">
+        <button id="btn-view-overview" onclick="jumpToOverview()" class="px-2.5 py-0.5 rounded text-[11px] font-bold transition bg-white text-purple-950 shadow-sm">
+          South Overall
+        </button>
+        <button id="btn-view-network" onclick="returnToNetwork(false)" class="px-2.5 py-0.5 rounded text-[11px] font-semibold transition text-purple-100 hover:bg-white/15">
+          7-Depot Map
+        </button>
+        <button id="btn-view-depot" onclick="openDepotView(currentDepotIndex)" class="px-2.5 py-0.5 rounded text-[11px] font-semibold transition text-purple-100 hover:bg-white/15">
+          <span id="active-depot-indicator">01 Bangalore</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Controls: Timer, Play/Pause, Speed, Manual Nav, Fullscreen -->
+    <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1 bg-white/10 border border-white/20 px-2 py-0.5 rounded text-xs">
+        <div class="relative w-4 h-4 flex items-center justify-center">
+          <svg class="w-4 h-4 -rotate-90">
+            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" class="text-white/20" fill="none"/>
+            <circle id="timer-circle" cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" class="text-purple-200 transition-all duration-100" stroke-dasharray="37.7" stroke-dashoffset="0" fill="none" stroke-linecap="round"/>
+          </svg>
+          <span id="timer-seconds" class="absolute text-[8px] font-mono font-bold text-white">8</span>
+        </div>
+        <span class="text-purple-200 text-[10px] font-medium hidden sm:inline" id="timer-stage-label">Next</span>
+      </div>
+
+      <button id="btn-toggle-play" onclick="togglePlayPause()" class="px-2.5 py-0.5 bg-white/20 hover:bg-white/30 text-white border border-white/30 rounded text-xs font-extrabold flex items-center gap-1 shadow-sm transition active:scale-95">
+        <i id="play-icon" data-lucide="pause" class="w-3 h-3"></i>
+        <span id="play-text" class="hidden sm:inline">Pause</span>
+      </button>
+
+      <div class="flex items-center bg-white/10 border border-white/20 rounded p-0.5">
+        <button onclick="navigateStep(-1)" title="Previous (&larr;)" class="p-1 hover:bg-white/20 rounded text-white">
+          <i data-lucide="chevron-left" class="w-3 h-3"></i>
+        </button>
+        <button onclick="navigateStep(1)" title="Next (&rarr;)" class="p-1 hover:bg-white/20 rounded text-white">
+          <i data-lucide="chevron-right" class="w-3 h-3"></i>
+        </button>
+      </div>
+
+      <select id="speed-select" onchange="changeSpeed(this.value)" class="bg-purple-950 text-white border border-white/20 text-xs rounded px-1.5 py-0.5 focus:outline-none cursor-pointer">
+        <option value="6000">6s</option>
+        <option value="9000" selected>9s</option>
+        <option value="15000">15s</option>
+        <option value="25000">25s</option>
+      </select>
+
+      <button onclick="toggleFullScreen()" title="Fullscreen" class="p-1 bg-white/10 hover:bg-white/20 border border-white/20 rounded text-white transition">
+        <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- 2. QUICK JUMP NAV PILLS (7 DEPOTS ONLY - FIXED 34px) -->
+  <!-- ========================================================================= -->
+  <nav class="h-[34px] bg-white/80 backdrop-blur border-b border-purple-200 px-3 flex items-center justify-between gap-2 flex-shrink-0 text-xs">
+    <div class="flex items-center gap-1 overflow-x-auto py-0.5">
+      <button id="pill-depot-all" onclick="jumpToOverview()" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-gradient-to-r from-purple-800 to-indigo-700 text-white transition flex items-center gap-1 shadow-sm">
+        <i data-lucide="layout-grid" class="w-3 h-3"></i>
+        <span>South Region Overall</span>
+      </button>
+      <span class="text-purple-300 mx-1">|</span>
+      <div id="depot-nav-pills" class="flex items-center gap-1">
+        <!-- 7 Core Depots Pills populated dynamically -->
+      </div>
+    </div>
+
+    <div class="hidden lg:flex items-center gap-2.5 text-[10px] text-slate-600 font-semibold">
+      <span>REF: <b class="text-purple-900 font-mono" id="top-ref-tons">2,923 T</b></span>
+      <span>•</span>
+      <span>DRY: <b class="text-indigo-900 font-mono" id="top-dry-tons">1,645 T</b></span>
+      <span>•</span>
+      <span>SIT: <b class="text-amber-700 font-mono" id="top-sit-tons">368 T</b></span>
+      <span>•</span>
+      <span class="font-mono text-purple-800 font-bold" id="live-clock">12:00:00 PM</span>
+    </div>
+  </nav>
+
+  <!-- ========================================================================= -->
+  <!-- 3. MAIN WORKSPACE (NON-SCROLLABLE 100vh) -->
+  <!-- ========================================================================= -->
+  <main class="flex-1 min-h-0 p-2 flex flex-col overflow-hidden relative">
+
+    <!-- ======================================================================= -->
+    <!-- STAGE A: 7-DEPOT CARTOGRAPHIC OVERVIEW MAP (EXACT ATLAS STYLE + ZOOM) -->
+    <!-- ======================================================================= -->
+    <div id="view-network" class="w-full h-full hidden flex-col justify-between items-center overflow-hidden rounded-xl border border-slate-300/80 shadow-inner relative" style="background: linear-gradient(180deg, #f3f7fb 0%, #e8f0f7 100%);">
+
+      <!-- Detailed Cartographic Base Map (Coastlines, District Networks, Grid & Compass) -->
+      <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1200 600" preserveAspectRatio="none">
+        <g stroke="rgba(148,163,184,0.18)" stroke-width="0.8" fill="none">
+          <line x1="0" y1="100" x2="1200" y2="100" /><line x1="0" y1="200" x2="1200" y2="200" />
+          <line x1="0" y1="300" x2="1200" y2="300" /><line x1="0" y1="400" x2="1200" y2="400" />
+          <line x1="0" y1="500" x2="1200" y2="500" />
+          <line x1="150" y1="0" x2="150" y2="600" /><line x1="300" y1="0" x2="300" y2="600" />
+          <line x1="450" y1="0" x2="450" y2="600" /><line x1="600" y1="0" x2="600" y2="600" />
+          <line x1="750" y1="0" x2="750" y2="600" /><line x1="900" y1="0" x2="900" y2="600" />
+          <line x1="1050" y1="0" x2="1050" y2="600" />
+        </g>
+        <!-- Faint GIS District / Highway Networks -->
+        <g stroke="rgba(100,116,139,0.22)" stroke-width="0.9" fill="none">
+          <path d="M0,145 Q90,130 175,165 T340,140 T520,175 T720,135 T920,170 T1200,145" />
+          <path d="M0,255 Q110,235 220,275 T430,245 T640,285 T850,240 T1060,275 T1200,255" />
+          <path d="M0,375 Q130,350 250,395 T490,360 T710,400 T940,365 T1200,395" />
+          <path d="M0,490 Q160,465 310,515 T620,475 T910,515 T1200,485" />
+          <path d="M120,0 Q145,140 105,290 T145,600" />
+          <path d="M265,0 Q240,150 285,310 T245,600" />
+          <path d="M445,0 Q475,160 425,330 T465,600" />
+          <path d="M625,0 Q595,150 645,320 T605,600" />
+          <path d="M815,0 Q845,165 795,340 T835,600" />
+          <path d="M985,0 Q955,155 1005,335 T970,600" />
+        </g>
+        <!-- Crisp Coastal Silhouettes (Left & Right) -->
+        <g stroke="#334155" stroke-width="1.3" stroke-opacity="0.45" fill="none">
+          <path d="M62,0 L68,24 L54,48 L72,74 L58,104 L84,128 L68,162 L94,188 L76,222 L108,248 L92,286 L124,318 L104,358 L138,392 L118,434 L148,476 L128,524 L152,600" />
+          <path d="M312,0 L328,36 L316,74 L338,112 L322,158 L344,198 L328,244 L314,296 L332,344 L318,398 L342,452 L326,512 L348,600" />
+          <path d="M1018,0 L1004,42 L1028,88 L1012,138 L1038,186 L1020,238 L1046,292 L1024,348 L1052,404 L1032,464 L1058,528 L1042,600" />
+        </g>
+        <!-- Subtle Bottom-Right Compass Rose -->
+        <g transform="translate(1135,545)" opacity="0.22" fill="#64748b">
+          <polygon points="0,-24 5,-5 24,0 5,5 0,24 -5,5 -24,0 -5,-5" />
+        </g>
+      </svg>
+
+      <!-- Centered Title + Countdown Pill -->
+      <div class="w-full flex items-center justify-between px-4 pt-2.5 z-10 flex-shrink-0">
+        <div class="w-44 hidden sm:block"></div>
+        <div class="text-center">
+          <div class="text-[10.5px] font-mono uppercase tracking-[0.22em] text-slate-500 font-bold">South Region Supply Chain Command Center</div>
+          <h2 class="text-lg sm:text-xl font-display font-black text-slate-900 tracking-tight">7-Depot Supply Chain Pipeline — Overview Map</h2>
+        </div>
+        <div class="w-44 flex justify-end">
+          <div class="text-[11px] bg-white/90 text-purple-950 border border-purple-200 px-2.5 py-1 rounded-lg font-semibold shadow-sm whitespace-nowrap">
+            Zoom: <span class="font-bold font-mono" id="network-target-name">01 Bangalore</span> (<span id="network-countdown" class="font-mono font-bold">3</span>s)
+          </div>
+        </div>
+      </div>
+
+      <div id="pipeline-card" class="relative w-full flex-1 flex items-center justify-center overflow-hidden px-2">
+        <div id="pipeline-container" class="relative w-full h-full mx-auto">
+          <svg id="network-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1200 360" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="activeTrackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#2b78b8" />
+                <stop offset="50%" stop-color="#288c7e" />
+                <stop offset="100%" stop-color="#d48a41" />
+              </linearGradient>
+            </defs>
+
+            <!-- Segment 0: 01 Bangalore -> 02 Chennai -->
+            <g id="segment-0">
+              <path id="seg-0-glow" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
+              <path id="seg-0-tube" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
+              <path id="seg-0-pulse" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-0-bg" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
+              <path id="seg-0-dotted" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
+            </g>
+            <!-- Segment 1: 02 Chennai -> 03 Cochin -->
+            <g id="segment-1">
+              <path id="seg-1-glow" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
+              <path id="seg-1-tube" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
+              <path id="seg-1-pulse" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-1-bg" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
+              <path id="seg-1-dotted" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
+            </g>
+            <!-- Segment 2: 03 Cochin -> 04 Coimbatore -->
+            <g id="segment-2">
+              <path id="seg-2-glow" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
+              <path id="seg-2-tube" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
+              <path id="seg-2-pulse" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-2-bg" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
+              <path id="seg-2-dotted" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
+            </g>
+            <!-- Segment 3: 04 Coimbatore -> 05 Hubli -->
+            <g id="segment-3">
+              <path id="seg-3-glow" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
+              <path id="seg-3-tube" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
+              <path id="seg-3-pulse" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-3-bg" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
+              <path id="seg-3-dotted" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
+            </g>
+            <!-- Segment 4: 05 Hubli -> 06 Hyderabad -->
+            <g id="segment-4">
+              <path id="seg-4-glow" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
+              <path id="seg-4-tube" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
+              <path id="seg-4-pulse" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-4-bg" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
+              <path id="seg-4-dotted" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
+            </g>
+            <!-- Segment 5: 06 Hyderabad -> 07 Vijayawada -->
+            <g id="segment-5">
+              <path id="seg-5-glow" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
+              <path id="seg-5-tube" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
+              <path id="seg-5-pulse" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-5-bg" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
+              <path id="seg-5-dotted" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
+            </g>
+
+            <!-- Traveling Energy Tracer Orb -->
+            <g id="tracer-group" class="pointer-events-none">
+              <circle id="tracer-glow" r="18" fill="#38bdf8" opacity="0.5" class="hidden" />
+              <circle id="tracer-orb" r="9" fill="#4338ca" stroke="#ffffff" stroke-width="2.5" class="hidden" />
+              <circle id="tracer-core" r="4" fill="#ffffff" class="hidden" />
+            </g>
+          </svg>
+
+          <!-- 7 Depot Map Territories -->
+          <div id="nodes-container" class="absolute inset-0 w-full h-full pointer-events-auto"></div>
+        </div>
+      </div>
+
+      <div class="w-full flex items-center justify-center text-[11px] text-slate-500 pb-1 z-10 flex-shrink-0">
+        Click any territory to zoom directly into its Stock, Sales & Dispatch dashboard
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- STAGE B: STRICT 3-COLUMN PURPLE GRADIENT DASHBOARD (ZERO EMPTY SPACE) -->
+    <!-- ======================================================================= -->
+    <div id="view-dashboard" class="w-full h-full grid grid-cols-12 gap-2 overflow-hidden">
+
+      <!-- =================================================================== -->
+      <!-- COLUMN 1 (LEFT): STOCK DETAILS & WAREHOUSE UTILIZATION -->
+      <!-- =================================================================== -->
+      <section class="col-span-4 glass-card rounded-xl overflow-hidden flex flex-col h-full">
+        <div class="mdlz-card-hdr px-3 py-1.5 flex items-center justify-between flex-shrink-0">
+          <div class="flex items-center gap-2 font-display font-extrabold text-sm tracking-wide">
+            <i data-lucide="boxes" class="w-4 h-4 text-amber-300"></i>
+            <span id="col1-title">1. STOCK & WH UTILIZATION</span>
+          </div>
+          <span class="text-[11px] font-mono font-bold bg-white/20 px-2 py-0.5 rounded" id="col1-val-badge">₹182.2 Cr</span>
+        </div>
+
+        <div class="p-2 flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
+          <!-- Stock & SIT KPIs (Tight, Zero Gap) -->
+          <div class="grid grid-cols-2 gap-1.5 flex-shrink-0">
+            <div class="rounded-lg px-2.5 py-1.5 border border-purple-200 bg-gradient-to-br from-purple-50 to-white">
+              <div class="text-[10.5px] font-bold text-purple-900 uppercase">Current Stock</div>
+              <div class="text-xl font-black text-purple-950 font-mono leading-tight" id="kpi-stock-tons">4,568.3 T</div>
+              <div class="text-[11px] font-bold text-slate-700 font-mono" id="kpi-stock-split">REF: 2,923 | DRY: 1,645</div>
+            </div>
+            <div class="rounded-lg px-2.5 py-1.5 border border-amber-200 bg-gradient-to-br from-amber-50 to-white">
+              <div class="text-[10.5px] font-bold text-amber-900 uppercase">SIT Inventory</div>
+              <div class="text-xl font-black text-amber-950 font-mono leading-tight" id="kpi-sit-tons">367.6 T</div>
+              <div class="text-[11px] font-bold text-amber-900/80 font-mono" id="kpi-sit-split">REF: 240 | DRY: 128</div>
+            </div>
+          </div>
+
+          <!-- Stock Breakdown Table (Total, REF, DRY, SIT with Cases & Value INR) -->
+          <div class="border border-purple-200 rounded-lg overflow-hidden flex-shrink-0 bg-white">
+            <div class="grid grid-cols-12 bg-purple-900 text-white text-[10.5px] font-extrabold py-1 px-2.5 uppercase font-mono">
+              <div class="col-span-4">Stock Type</div>
+              <div class="col-span-3 text-right">Tons</div>
+              <div class="col-span-2 text-right">Cases</div>
+              <div class="col-span-3 text-right">Value</div>
+            </div>
+            <div id="col1-stock-table" class="divide-y divide-purple-100 text-xs font-mono"></div>
+          </div>
+
+          <!-- Warehouse Utilization Section (Compact) -->
+          <div class="border border-purple-200 rounded-lg overflow-hidden bg-white flex-shrink-0">
+            <div class="bg-gradient-to-r from-purple-900 to-indigo-800 text-white px-2.5 py-1 flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase tracking-wide" id="col1-util-hdr">Warehouse Utilization</span>
+              <div class="flex items-center gap-2 text-[10.5px] font-mono font-bold">
+                <span>Curr: <b class="text-amber-300" id="col1-util-curr">72%</b></span>
+                <span>SIT: <b class="text-cyan-200" id="col1-util-sit">7%</b></span>
+                <span>Comb: <b class="text-emerald-300" id="col1-util-comb">80%</b></span>
+              </div>
+            </div>
+            <div id="col1-util-body" class="p-1.5 flex flex-col gap-0.5 overflow-hidden"></div>
+          </div>
+
+          <!-- 4 Manager-Grade Insights -->
+          <div class="flex-1 min-h-0 rounded-lg border border-purple-300 bg-gradient-to-br from-purple-100 via-fuchsia-50 to-indigo-100 text-purple-950 px-3 py-2 flex flex-col justify-between overflow-hidden shadow-sm">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-purple-900 flex items-center gap-1.5 flex-shrink-0">
+              <i data-lucide="bar-chart-2" class="w-4 h-4 text-purple-700"></i> Key Operational Insights
+            </div>
+            <ul id="col1-insights" class="flex-1 flex flex-col justify-around text-[12.5px] font-semibold text-slate-800 leading-snug"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- COLUMN 2 (MIDDLE): SALES DETAILS (ALL 8 RD CHANNELS & ASM) -->
+      <!-- =================================================================== -->
+      <section class="col-span-4 glass-card rounded-xl overflow-hidden flex flex-col h-full">
+        <div class="mdlz-card-hdr px-3 py-1.5 flex items-center justify-between flex-shrink-0">
+          <div class="flex items-center gap-2 font-display font-extrabold text-sm tracking-wide">
+            <i data-lucide="trending-up" class="w-4 h-4 text-emerald-300"></i>
+            <span id="col2-title">2. SALES DETAILS</span>
+          </div>
+          <span class="text-[11px] font-mono font-bold bg-white/20 px-2 py-0.5 rounded" id="col2-ach-badge">98.0% Ach</span>
+        </div>
+
+        <div class="p-2 flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
+          <!-- Sales KPIs (Tight, Zero Gap) -->
+          <div class="grid grid-cols-2 gap-1.5 flex-shrink-0">
+            <div class="rounded-lg px-2.5 py-1.5 border border-purple-200 bg-gradient-to-br from-fuchsia-50 to-white">
+              <div class="text-[10.5px] font-bold text-purple-900 uppercase">Sales Value (INR)</div>
+              <div class="text-xl font-black text-purple-950 font-mono leading-tight" id="kpi-sales-amt">₹232.30 Cr</div>
+              <div class="text-[11px] font-bold text-emerald-700 font-mono" id="kpi-sales-ach">Target Ach: 98.0%</div>
+            </div>
+            <div class="rounded-lg px-2.5 py-1.5 border border-indigo-200 bg-gradient-to-br from-indigo-50 to-white">
+              <div class="text-[10.5px] font-bold text-indigo-900 uppercase">Billed Volume</div>
+              <div class="text-xl font-black text-indigo-950 font-mono leading-tight" id="kpi-billed-cases">283,297</div>
+              <div class="text-[11px] font-bold text-purple-800 font-mono">Top: <b id="kpi-top-channel">TT</b></div>
+            </div>
+          </div>
+
+          <!-- RD Channel-wise Sales (ALL 8 Channels with Color Badges & Big Numbers) -->
+          <div class="flex-1 min-h-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white">
+            <div class="bg-purple-900 text-white px-2.5 py-1 flex items-center justify-between flex-shrink-0">
+              <span class="text-[11px] font-extrabold uppercase tracking-wide">RD Channel-wise Sales (All Channels)</span>
+              <span class="text-[10px] text-purple-200 font-mono">Value • Cases • %</span>
+            </div>
+            <div class="grid grid-cols-12 bg-purple-100 text-[10.5px] font-extrabold text-purple-950 py-0.5 px-2.5 border-b border-purple-200 uppercase font-mono flex-shrink-0">
+              <div class="col-span-5">RD Channel</div>
+              <div class="col-span-3 text-right">Sales</div>
+              <div class="col-span-2 text-right">Cases</div>
+              <div class="col-span-2 text-right">Share</div>
+            </div>
+            <div id="col2-channel-table" class="flex-1 min-h-0 divide-y divide-purple-100 text-xs font-mono flex flex-col justify-around overflow-hidden"></div>
+          </div>
+
+          <!-- ASM Territory-wise Sales (Big Bold Numbers) -->
+          <div class="flex-1 min-h-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white">
+            <div class="bg-gradient-to-r from-indigo-800 to-purple-800 text-white px-2.5 py-1 flex items-center justify-between flex-shrink-0">
+              <span class="text-[11px] font-extrabold uppercase tracking-wide">ASM Territory-wise Sales</span>
+              <span class="text-[10px] text-purple-200 font-mono">Value • Cases • %</span>
+            </div>
+            <div class="grid grid-cols-12 bg-purple-100 text-[10.5px] font-extrabold text-purple-950 py-0.5 px-2.5 border-b border-purple-200 uppercase font-mono flex-shrink-0">
+              <div class="col-span-5">ASM Territory</div>
+              <div class="col-span-3 text-right">Sales</div>
+              <div class="col-span-2 text-right">Cases</div>
+              <div class="col-span-2 text-right">Share</div>
+            </div>
+            <div id="col2-asm-table" class="flex-1 min-h-0 divide-y divide-purple-100 text-xs font-mono flex flex-col justify-around overflow-hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- COLUMN 3 (RIGHT): DISPATCH, 3-DAY PENDING & CANCELLATION DETAILS -->
+      <!-- =================================================================== -->
+      <section class="col-span-4 glass-card rounded-xl overflow-hidden flex flex-col h-full">
+        <div class="mdlz-card-hdr px-3 py-1.5 flex items-center justify-between flex-shrink-0">
+          <div class="flex items-center gap-2 font-display font-extrabold text-sm tracking-wide">
+            <i data-lucide="truck" class="w-4 h-4 text-sky-300"></i>
+            <span id="col3-title">3. DISPATCH & CANCELLATIONS</span>
+          </div>
+          <span class="text-[11px] font-mono font-bold bg-emerald-400 text-purple-950 px-2 py-0.5 rounded" id="col3-fill-badge">100% Disp</span>
+        </div>
+
+        <div class="p-2 flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
+          <!-- Dispatch & Pending KPIs (Tight, Zero Gap) -->
+          <div class="grid grid-cols-2 gap-1.5 flex-shrink-0">
+            <div class="rounded-lg px-2.5 py-1.5 border border-purple-200 bg-gradient-to-br from-purple-50 to-white">
+              <div class="text-[10.5px] font-bold text-purple-900 uppercase">Dispatched Cases</div>
+              <div class="text-xl font-black text-purple-950 font-mono leading-tight" id="kpi-disp-cases">283,296</div>
+              <div class="text-[11px] font-bold text-emerald-700 font-mono" id="kpi-disp-sub">of 283,297 (100%)</div>
+            </div>
+            <div id="kpi-pend-card" class="rounded-lg px-2.5 py-1.5 border border-rose-300 bg-gradient-to-br from-rose-50 to-white">
+              <div class="text-[10.5px] font-bold text-rose-900 uppercase">Pending Dispatch</div>
+              <div class="text-xl font-black text-rose-700 font-mono leading-tight" id="kpi-pend-cases">1 Pending</div>
+              <div class="text-[11px] font-bold text-rose-900/80 font-mono" id="kpi-pend-sub">Outbound: 2,323 T</div>
+            </div>
+          </div>
+
+          <!-- ASM-wise Dispatch (Billed / Dispatched / Pending) -->
+          <div class="flex-1 min-h-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white">
+            <div class="bg-purple-900 text-white px-2.5 py-1 flex items-center justify-between flex-shrink-0">
+              <span class="text-[11px] font-extrabold uppercase tracking-wide" id="col3-asm-hdr">ASM-wise Dispatch</span>
+              <span class="text-[10px] text-purple-200 font-mono">Billed • Disp • Pend</span>
+            </div>
+            <div class="grid grid-cols-12 bg-purple-100 text-[10.5px] font-extrabold text-purple-950 py-0.5 px-2.5 border-b border-purple-200 uppercase font-mono flex-shrink-0">
+              <div class="col-span-5">ASM Territory</div>
+              <div class="col-span-3 text-right">Billed</div>
+              <div class="col-span-2 text-right">Disp</div>
+              <div class="col-span-2 text-right">Pend</div>
+            </div>
+            <div id="col3-asm-disp-table" class="flex-1 min-h-0 divide-y divide-purple-100 text-xs font-mono flex flex-col justify-around overflow-hidden"></div>
+          </div>
+
+          <!-- Prev 3 Days Billed & Pending Matrix -->
+          <div class="flex-1 min-h-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white">
+            <div class="bg-gradient-to-r from-indigo-800 to-purple-800 text-white px-2.5 py-1 flex items-center justify-between flex-shrink-0">
+              <span class="text-[11px] font-extrabold uppercase tracking-wide" id="col3-3day-hdr">Depot-wise Prev 3 Days (Billed / Pend)</span>
+              <span class="text-[10px] text-purple-200 font-mono">Sales Base</span>
+            </div>
+            <div id="col3-3day-header" class="grid grid-cols-12 bg-purple-100 text-[10.5px] font-extrabold text-purple-950 py-0.5 px-2.5 border-b border-purple-200 uppercase font-mono flex-shrink-0">
+              <div class="col-span-3">Depot</div>
+              <div class="col-span-3 text-right">Date 1</div>
+              <div class="col-span-3 text-right">Date 2</div>
+              <div class="col-span-3 text-right">Date 3</div>
+            </div>
+            <div id="col3-3day-table" class="flex-1 min-h-0 divide-y divide-purple-100 text-xs font-mono flex flex-col justify-around overflow-hidden"></div>
+          </div>
+
+          <!-- Cancellation Details (Overall: Depot & RD wise | Depot: RD wise) -->
+          <div class="border border-rose-300 rounded-lg overflow-hidden flex-shrink-0 bg-white">
+            <div class="bg-gradient-to-r from-purple-900 to-rose-800 text-white px-2.5 py-1 flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase tracking-wide flex items-center gap-1"><i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-300"></i> <span id="col3-canc-title">Cancellation Details</span></span>
+              <span class="text-[10.5px] font-mono font-bold" id="col3-canc-invs">0 Inv</span>
+            </div>
+            <div class="grid grid-cols-3 divide-x divide-purple-200 py-1 text-center font-mono bg-rose-50/50 border-b border-purple-200">
+              <div><div class="text-[9.5px] font-sans font-bold text-slate-600">Cancelled Cases / Pcs</div><div class="text-xs font-black text-purple-950" id="col3-canc-cases">0</div></div>
+              <div><div class="text-[9.5px] font-sans font-bold text-slate-600">Cancelled Value</div><div class="text-xs font-black text-rose-700" id="col3-canc-val">₹0.00 L</div></div>
+              <div><div class="text-[9.5px] font-sans font-bold text-slate-600">Cancelled KG</div><div class="text-xs font-black text-indigo-950" id="col3-canc-kg">0 KG</div></div>
+            </div>
+            <div id="col3-canc-list" class="divide-y divide-purple-100 text-[10.5px] font-mono"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- 4. CORPORATE FOOTER (30px) -->
+  <!-- ========================================================================= -->
+  <footer class="h-[30px] mdlz-footer-grad text-white px-4 flex items-center justify-between flex-shrink-0 z-30 border-t border-purple-400/30 text-xs">
+    <div class="flex items-center gap-3">
+      <span class="font-bold text-amber-300 uppercase tracking-wider text-[10.5px]" id="ft-scope-badge">South Region Overall</span>
+      <span class="text-purple-200 text-[11px]" id="ft-insight-text">Dispatch 100% • Combined Util 79.8%</span>
+    </div>
+    <div class="flex items-center gap-4">
+      <span class="hidden md:inline text-[10px] text-purple-200 font-mono">Keys: [Space] Pause • [0] Overall • [M] Map • [1-7] Depots</span>
+      <span class="text-[11px] font-bold tracking-wide text-purple-100">Mondelēz India Foods Pvt. Ltd. • South Region Operations</span>
+    </div>
+  </footer>
+
+  <!-- ========================================================================= -->
+  <!-- 5. JAVASCRIPT ENGINE (7-DEPOT ZOOM MAP + BASE FILE DATA) -->
+  <!-- ========================================================================= -->
+  <script>
+    const SCREENSHOT_UTILIZATION_DATA = [
+      {
+            "name": "Bangalore New DC",
+            "code": "IN7E",
+            "ref": 78,
+            "dry": 77,
+            "total": 78,
+            "refCls": "util-yellow",
+            "dryCls": "util-yellow",
+            "totCls": "util-yellow"
+      },
+      {
+            "name": "Chennai",
+            "code": "IN7Z",
+            "ref": 83,
+            "dry": 54,
+            "total": 67,
+            "refCls": "util-red",
+            "dryCls": "util-green",
+            "totCls": "util-yellow"
+      },
+      {
+            "name": "Cochin",
+            "code": "IN8V",
+            "ref": 70,
+            "dry": 70,
+            "total": 70,
+            "refCls": "util-yellow",
+            "dryCls": "util-yellow",
+            "totCls": "util-yellow"
+      },
+      {
+            "name": "Coimbatore",
+            "code": "IN7C",
+            "ref": 45,
+            "dry": 47,
+            "total": 46,
+            "refCls": "util-green",
+            "dryCls": "util-green",
+            "totCls": "util-green"
+      },
+      {
+            "name": "Hubli",
+            "code": "IN8R",
+            "ref": 80,
+            "dry": 57,
+            "total": 67,
+            "refCls": "util-red",
+            "dryCls": "util-yellow",
+            "totCls": "util-yellow"
+      },
+      {
+            "name": "Hyderabad",
+            "code": "IN8Y",
+            "ref": 75,
+            "dry": 37,
+            "total": 52,
+            "refCls": "util-yellow",
+            "dryCls": "util-green",
+            "totCls": "util-green"
+      },
+      {
+            "name": "Vijayawada",
+            "code": "IN7T",
+            "ref": 95,
+            "dry": 60,
+            "total": 77,
+            "refCls": "util-red",
+            "dryCls": "util-yellow",
+            "totCls": "util-yellow"
+      }
+];
+    const DEPOTS_DATA = [
+      {
+            "id": 1,
+            "code": "IN7E",
+            "name": "Bangalore New DC",
+            "type": "Racked",
+            "currTons": {
+                  "ref": 633.8,
+                  "dry": 543.8,
+                  "total": 1177.6
+            },
+            "currCases": {
+                  "ref": 82325,
+                  "dry": 86784,
+                  "total": 169109
+            },
+            "sitTons": {
+                  "ref": 114.8,
+                  "dry": 65.2,
+                  "total": 180.0
+            },
+            "sitCases": {
+                  "ref": 14150,
+                  "dry": 8351,
+                  "total": 22501
+            },
+            "stockValueCr": {
+                  "total": 38.58,
+                  "ref": 29.42,
+                  "dry": 9.16,
+                  "sit": 0.0
+            },
+            "currUtil": {
+                  "ref": 78,
+                  "dry": 77,
+                  "total": 78
+            },
+            "sitUtil": {
+                  "ref": 17.9,
+                  "dry": 7.1,
+                  "total": 12.2
+            },
+            "combUtil": {
+                  "ref": 96.3,
+                  "dry": 84.3,
+                  "total": 90.0
+            },
+            "salesAmountLakhs": 2588.6,
+            "salesTargetLakhs": 2640.4,
+            "billedCases": 55914,
+            "dispatchCases": 55914,
+            "pendingCases": 0,
+            "dispatchTons": 458,
+            "fulfillmentRate": 100.0,
+            "cancellation": {
+                  "cases": 0,
+                  "pcs": 0,
+                  "valueLakhs": 0.0,
+                  "valueCr": 0.0,
+                  "kg": 0,
+                  "invCount": 0,
+                  "details": []
+            },
+            "channels": [
+                  {
+                        "name": "TT",
+                        "salesLakhs": 1358.8,
+                        "billed": 31124,
+                        "disp": 31124,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "MT",
+                        "salesLakhs": 718.6,
+                        "billed": 14758,
+                        "disp": 14758,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E Com",
+                        "salesLakhs": 377.7,
+                        "billed": 7191,
+                        "disp": 7191,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 133.6,
+                        "billed": 2841,
+                        "disp": 2841,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "bsms": [
+                  {
+                        "name": "KAT",
+                        "salesLakhs": 1247.3,
+                        "billed": 28333,
+                        "disp": 28333,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "SOUTH MT",
+                        "salesLakhs": 718.6,
+                        "billed": 14758,
+                        "disp": 14758,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E.Com",
+                        "salesLakhs": 377.7,
+                        "billed": 7191,
+                        "disp": 7191,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 133.6,
+                        "billed": 2841,
+                        "disp": 2841,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "TAK",
+                        "salesLakhs": 111.5,
+                        "billed": 2791,
+                        "disp": 2791,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "asms": [
+                  {
+                        "name": "MT - KTK",
+                        "salesLakhs": 831.5,
+                        "billed": 16635,
+                        "disp": 16635,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "KTK CENTRAL",
+                        "salesLakhs": 463.0,
+                        "billed": 10006,
+                        "disp": 10006,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "BANGALORE SOUTH",
+                        "salesLakhs": 330.3,
+                        "billed": 7364,
+                        "disp": 7364,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "BANGALORE NORTH",
+                        "salesLakhs": 271.1,
+                        "billed": 6832,
+                        "disp": 6832,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E Com",
+                        "salesLakhs": 236.2,
+                        "billed": 4694,
+                        "disp": 4694,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "RAYALSEEMA",
+                        "salesLakhs": 165.8,
+                        "billed": 3777,
+                        "disp": 3777,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH-KTK",
+                        "salesLakhs": 133.6,
+                        "billed": 2841,
+                        "disp": 2841,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "COIMBATORE",
+                        "salesLakhs": 91.6,
+                        "billed": 2396,
+                        "disp": 2396,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "prev3Dates": [
+                  "05.12.2026",
+                  "04.12.2026",
+                  "03.12.2026"
+            ],
+            "dateMatrix": [
+                  {
+                        "name": "MT - KTK",
+                        "vals": [
+                              {
+                                    "billed": 2996,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1672,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 958,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "KTK CENTRAL",
+                        "vals": [
+                              {
+                                    "billed": 1430,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 972,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1262,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "BANGALORE SOUTH",
+                        "vals": [
+                              {
+                                    "billed": 1446,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 806,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1210,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "BANGALORE NORTH",
+                        "vals": [
+                              {
+                                    "billed": 741,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 988,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 832,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "E Com",
+                        "vals": [
+                              {
+                                    "billed": 822,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 453,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1030,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "RAYALSEEMA",
+                        "vals": [
+                              {
+                                    "billed": 169,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 179,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 753,
+                                    "pend": 0
+                              }
+                        ]
+                  }
+            ]
+      },
+      {
+            "id": 2,
+            "code": "IN7Z",
+            "name": "Chennai",
+            "type": "Combined",
+            "currTons": {
+                  "ref": 442.2,
+                  "dry": 291.9,
+                  "total": 734.1
+            },
+            "currCases": {
+                  "ref": 53513,
+                  "dry": 45955,
+                  "total": 99468
+            },
+            "sitTons": {
+                  "ref": 45.3,
+                  "dry": 24.9,
+                  "total": 70.2
+            },
+            "sitCases": {
+                  "ref": 5956,
+                  "dry": 3205,
+                  "total": 9161
+            },
+            "stockValueCr": {
+                  "total": 23.16,
+                  "ref": 18.47,
+                  "dry": 4.69,
+                  "sit": 0.0
+            },
+            "currUtil": {
+                  "ref": 83,
+                  "dry": 54,
+                  "total": 67
+            },
+            "sitUtil": {
+                  "ref": 11.7,
+                  "dry": 2.2,
+                  "total": 6.3
+            },
+            "combUtil": {
+                  "ref": 95.2,
+                  "dry": 56.3,
+                  "total": 72.9
+            },
+            "salesAmountLakhs": 1792.8,
+            "salesTargetLakhs": 1828.7,
+            "billedCases": 40076,
+            "dispatchCases": 40076,
+            "pendingCases": 0,
+            "dispatchTons": 329,
+            "fulfillmentRate": 100.0,
+            "cancellation": {
+                  "cases": 0,
+                  "pcs": 0,
+                  "valueLakhs": 0.0,
+                  "valueCr": 0.0,
+                  "kg": 0,
+                  "invCount": 0,
+                  "details": []
+            },
+            "channels": [
+                  {
+                        "name": "TT",
+                        "salesLakhs": 1150.0,
+                        "billed": 27305,
+                        "disp": 27305,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "MT",
+                        "salesLakhs": 274.5,
+                        "billed": 5288,
+                        "disp": 5288,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E Com",
+                        "salesLakhs": 253.8,
+                        "billed": 4896,
+                        "disp": 4896,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 98.7,
+                        "billed": 2155,
+                        "disp": 2155,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "East Branch",
+                        "salesLakhs": 15.8,
+                        "billed": 432,
+                        "disp": 432,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "Staff Sales",
+                        "salesLakhs": 0.0,
+                        "billed": 1,
+                        "disp": 1,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "bsms": [
+                  {
+                        "name": "TAK",
+                        "salesLakhs": 950.1,
+                        "billed": 22685,
+                        "disp": 22685,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "SOUTH MT",
+                        "salesLakhs": 274.5,
+                        "billed": 5289,
+                        "disp": 5289,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E.Com",
+                        "salesLakhs": 253.8,
+                        "billed": 4896,
+                        "disp": 4896,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "KAT",
+                        "salesLakhs": 199.9,
+                        "billed": 4620,
+                        "disp": 4620,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 98.7,
+                        "billed": 2155,
+                        "disp": 2155,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "East Branch",
+                        "salesLakhs": 15.8,
+                        "billed": 432,
+                        "disp": 432,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "asms": [
+                  {
+                        "name": "CHENNAI SOUTH",
+                        "salesLakhs": 466.6,
+                        "billed": 10835,
+                        "disp": 10835,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "CHENNAI METRO",
+                        "salesLakhs": 336.6,
+                        "billed": 8364,
+                        "disp": 8364,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "MT - TN & KL",
+                        "salesLakhs": 257.4,
+                        "billed": 4837,
+                        "disp": 4837,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E Com",
+                        "salesLakhs": 222.2,
+                        "billed": 4303,
+                        "disp": 4303,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "RAYALSEEMA",
+                        "salesLakhs": 199.9,
+                        "billed": 4620,
+                        "disp": 4620,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "TRICHY",
+                        "salesLakhs": 125.3,
+                        "billed": 3000,
+                        "disp": 3000,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH-KTK",
+                        "salesLakhs": 91.0,
+                        "billed": 1953,
+                        "disp": 1953,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "MT - AP",
+                        "salesLakhs": 48.7,
+                        "billed": 1044,
+                        "disp": 1044,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "prev3Dates": [
+                  "05.12.2026",
+                  "04.12.2026",
+                  "03.12.2026"
+            ],
+            "dateMatrix": [
+                  {
+                        "name": "CHENNAI SOUTH",
+                        "vals": [
+                              {
+                                    "billed": 529,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 892,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 2388,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "CHENNAI METRO",
+                        "vals": [
+                              {
+                                    "billed": 794,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 926,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1593,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "MT - TN & KL",
+                        "vals": [
+                              {
+                                    "billed": 319,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 59,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 808,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "RAYALSEEMA",
+                        "vals": [
+                              {
+                                    "billed": 287,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1177,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 179,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "E Com",
+                        "vals": [
+                              {
+                                    "billed": 545,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 379,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 866,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "TRICHY",
+                        "vals": [
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 664,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 144,
+                                    "pend": 0
+                              }
+                        ]
+                  }
+            ]
+      },
+      {
+            "id": 3,
+            "code": "IN8V",
+            "name": "Cochin",
+            "type": "Racked",
+            "currTons": {
+                  "ref": 499.9,
+                  "dry": 494.8,
+                  "total": 994.6
+            },
+            "currCases": {
+                  "ref": 59574,
+                  "dry": 74173,
+                  "total": 133746
+            },
+            "sitTons": {
+                  "ref": 24.8,
+                  "dry": 86.9,
+                  "total": 111.7
+            },
+            "sitCases": {
+                  "ref": 2584,
+                  "dry": 10761,
+                  "total": 13345
+            },
+            "stockValueCr": {
+                  "total": 27.68,
+                  "ref": 20.58,
+                  "dry": 7.1,
+                  "sit": 0.0
+            },
+            "currUtil": {
+                  "ref": 70,
+                  "dry": 70,
+                  "total": 70
+            },
+            "sitUtil": {
+                  "ref": 5.4,
+                  "dry": 5.4,
+                  "total": 5.4
+            },
+            "combUtil": {
+                  "ref": 75.8,
+                  "dry": 75.6,
+                  "total": 75.7
+            },
+            "salesAmountLakhs": 1966.3,
+            "salesTargetLakhs": 2005.7,
+            "billedCases": 48501,
+            "dispatchCases": 48501,
+            "pendingCases": 0,
+            "dispatchTons": 398,
+            "fulfillmentRate": 100.0,
+            "cancellation": {
+                  "cases": 9,
+                  "pcs": 1080,
+                  "valueLakhs": 1.01,
+                  "valueCr": 0.01,
+                  "kg": 85,
+                  "invCount": 2,
+                  "details": [
+                        {
+                              "depot": "Cochin",
+                              "rd": "SCOOTSY LOGISTICS PRIVATE LIMITED",
+                              "cases": 9,
+                              "pcs": 1080,
+                              "valueLakhs": 1.01,
+                              "kg": 85
+                        }
+                  ]
+            },
+            "channels": [
+                  {
+                        "name": "TT",
+                        "salesLakhs": 1758.4,
+                        "billed": 43642,
+                        "disp": 43642,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "MT",
+                        "salesLakhs": 121.9,
+                        "billed": 3161,
+                        "disp": 3161,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E Com",
+                        "salesLakhs": 55.0,
+                        "billed": 1109,
+                        "disp": 1109,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 30.1,
+                        "billed": 578,
+                        "disp": 578,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "CSD",
+                        "salesLakhs": 1.0,
+                        "billed": 11,
+                        "disp": 11,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "bsms": [
+                  {
+                        "name": "TAK",
+                        "salesLakhs": 1751.6,
+                        "billed": 43491,
+                        "disp": 43491,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "SOUTH MT",
+                        "salesLakhs": 121.9,
+                        "billed": 3161,
+                        "disp": 3161,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E.Com",
+                        "salesLakhs": 55.0,
+                        "billed": 1109,
+                        "disp": 1109,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 30.1,
+                        "billed": 578,
+                        "disp": 578,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "KAT",
+                        "salesLakhs": 6.8,
+                        "billed": 151,
+                        "disp": 151,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "CSD",
+                        "salesLakhs": 1.0,
+                        "billed": 11,
+                        "disp": 11,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "asms": [
+                  {
+                        "name": "KERALA NORTH",
+                        "salesLakhs": 639.9,
+                        "billed": 15562,
+                        "disp": 15562,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "KERALA CENTRAL",
+                        "salesLakhs": 497.8,
+                        "billed": 13198,
+                        "disp": 13198,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "KERALA SOUTH",
+                        "salesLakhs": 383.9,
+                        "billed": 9505,
+                        "disp": 9505,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "Madurai",
+                        "salesLakhs": 236.8,
+                        "billed": 5376,
+                        "disp": 5376,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "MT - TN & KL",
+                        "salesLakhs": 128.9,
+                        "billed": 3313,
+                        "disp": 3313,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E Com",
+                        "salesLakhs": 48.0,
+                        "billed": 957,
+                        "disp": 957,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH-KTK",
+                        "salesLakhs": 30.1,
+                        "billed": 578,
+                        "disp": 578,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "CSD",
+                        "salesLakhs": 1.0,
+                        "billed": 11,
+                        "disp": 11,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "prev3Dates": [
+                  "05.12.2026",
+                  "04.12.2026",
+                  "03.12.2026"
+            ],
+            "dateMatrix": [
+                  {
+                        "name": "KERALA NORTH",
+                        "vals": [
+                              {
+                                    "billed": 88,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 3472,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 2315,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "KERALA CENTRAL",
+                        "vals": [
+                              {
+                                    "billed": 2056,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 2184,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 969,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "KERALA SOUTH",
+                        "vals": [
+                              {
+                                    "billed": 406,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1149,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1370,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "Madurai",
+                        "vals": [
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1645,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 138,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "MT - TN & KL",
+                        "vals": [
+                              {
+                                    "billed": 468,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1239,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 297,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "E Com",
+                        "vals": [
+                              {
+                                    "billed": 91,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 66,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 180,
+                                    "pend": 0
+                              }
+                        ]
+                  }
+            ]
+      },
+      {
+            "id": 4,
+            "code": "IN7C",
+            "name": "Coimbatore",
+            "type": "Racked",
+            "currTons": {
+                  "ref": 380.3,
+                  "dry": 285.9,
+                  "total": 666.2
+            },
+            "currCases": {
+                  "ref": 44767,
+                  "dry": 48209,
+                  "total": 92976
+            },
+            "sitTons": {
+                  "ref": 31.6,
+                  "dry": 38.0,
+                  "total": 69.6
+            },
+            "sitCases": {
+                  "ref": 4562,
+                  "dry": 3664,
+                  "total": 8226
+            },
+            "stockValueCr": {
+                  "total": 19.16,
+                  "ref": 14.84,
+                  "dry": 4.31,
+                  "sit": 0.0
+            },
+            "currUtil": {
+                  "ref": 45,
+                  "dry": 47,
+                  "total": 46
+            },
+            "sitUtil": {
+                  "ref": 6.0,
+                  "dry": 1.4,
+                  "total": 3.7
+            },
+            "combUtil": {
+                  "ref": 51.4,
+                  "dry": 48.0,
+                  "total": 49.7
+            },
+            "salesAmountLakhs": 1645.1,
+            "salesTargetLakhs": 1678.0,
+            "billedCases": 41963,
+            "dispatchCases": 41963,
+            "pendingCases": 0,
+            "dispatchTons": 344,
+            "fulfillmentRate": 100.0,
+            "cancellation": {
+                  "cases": 0,
+                  "pcs": 0,
+                  "valueLakhs": 0.0,
+                  "valueCr": 0.0,
+                  "kg": 0,
+                  "invCount": 0,
+                  "details": []
+            },
+            "channels": [
+                  {
+                        "name": "TT",
+                        "salesLakhs": 1436.3,
+                        "billed": 37387,
+                        "disp": 37387,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "MT",
+                        "salesLakhs": 110.3,
+                        "billed": 2508,
+                        "disp": 2508,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E Com",
+                        "salesLakhs": 79.7,
+                        "billed": 1660,
+                        "disp": 1660,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 18.8,
+                        "billed": 409,
+                        "disp": 409,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "bsms": [
+                  {
+                        "name": "TAK",
+                        "salesLakhs": 1395.0,
+                        "billed": 36395,
+                        "disp": 36395,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "SOUTH MT",
+                        "salesLakhs": 110.3,
+                        "billed": 2508,
+                        "disp": 2508,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E.Com",
+                        "salesLakhs": 79.7,
+                        "billed": 1660,
+                        "disp": 1660,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "KAT",
+                        "salesLakhs": 41.3,
+                        "billed": 991,
+                        "disp": 991,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 18.8,
+                        "billed": 409,
+                        "disp": 409,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "asms": [
+                  {
+                        "name": "COIMBATORE",
+                        "salesLakhs": 532.4,
+                        "billed": 13966,
+                        "disp": 13966,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "TRICHY",
+                        "salesLakhs": 481.7,
+                        "billed": 12414,
+                        "disp": 12414,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "Madurai",
+                        "salesLakhs": 422.3,
+                        "billed": 11006,
+                        "disp": 11006,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "MT - TN & KL",
+                        "salesLakhs": 114.3,
+                        "billed": 2683,
+                        "disp": 2683,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E Com",
+                        "salesLakhs": 75.7,
+                        "billed": 1485,
+                        "disp": 1485,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH-KTK",
+                        "salesLakhs": 18.8,
+                        "billed": 409,
+                        "disp": 409,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "prev3Dates": [
+                  "05.12.2026",
+                  "04.12.2026",
+                  "03.12.2026"
+            ],
+            "dateMatrix": [
+                  {
+                        "name": "COIMBATORE",
+                        "vals": [
+                              {
+                                    "billed": 1733,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 938,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 2495,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "TRICHY",
+                        "vals": [
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 3450,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 182,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "Madurai",
+                        "vals": [
+                              {
+                                    "billed": 681,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1509,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1304,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "MT - TN & KL",
+                        "vals": [
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 293,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 175,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "E Com",
+                        "vals": [
+                              {
+                                    "billed": 223,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 401,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 177,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "AFH-KTK",
+                        "vals": [
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 174,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              }
+                        ]
+                  }
+            ]
+      },
+      {
+            "id": 5,
+            "code": "IN8R",
+            "name": "Hubli",
+            "type": "Combined",
+            "currTons": {
+                  "ref": 273.7,
+                  "dry": 171.4,
+                  "total": 445.1
+            },
+            "currCases": {
+                  "ref": 31769,
+                  "dry": 27253,
+                  "total": 59023
+            },
+            "sitTons": {
+                  "ref": 4.8,
+                  "dry": 2.6,
+                  "total": 7.3
+            },
+            "sitCases": {
+                  "ref": 643,
+                  "dry": 287,
+                  "total": 930
+            },
+            "stockValueCr": {
+                  "total": 13.74,
+                  "ref": 10.91,
+                  "dry": 2.83,
+                  "sit": 0.0
+            },
+            "currUtil": {
+                  "ref": 80,
+                  "dry": 57,
+                  "total": 67
+            },
+            "sitUtil": {
+                  "ref": 2.2,
+                  "dry": 0.8,
+                  "total": 1.4
+            },
+            "combUtil": {
+                  "ref": 82.6,
+                  "dry": 57.8,
+                  "total": 67.9
+            },
+            "salesAmountLakhs": 1072.6,
+            "salesTargetLakhs": 1094.0,
+            "billedCases": 24483,
+            "dispatchCases": 24483,
+            "pendingCases": 0,
+            "dispatchTons": 201,
+            "fulfillmentRate": 100.0,
+            "cancellation": {
+                  "cases": 0,
+                  "pcs": 0,
+                  "valueLakhs": 0.0,
+                  "valueCr": 0.0,
+                  "kg": 0,
+                  "invCount": 0,
+                  "details": []
+            },
+            "channels": [
+                  {
+                        "name": "TT",
+                        "salesLakhs": 956.5,
+                        "billed": 22100,
+                        "disp": 22100,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "MT",
+                        "salesLakhs": 51.8,
+                        "billed": 1121,
+                        "disp": 1121,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "West Branch",
+                        "salesLakhs": 44.6,
+                        "billed": 826,
+                        "disp": 826,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 19.6,
+                        "billed": 436,
+                        "disp": 436,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "bsms": [
+                  {
+                        "name": "KAT",
+                        "salesLakhs": 772.1,
+                        "billed": 17961,
+                        "disp": 17961,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "West",
+                        "salesLakhs": 184.4,
+                        "billed": 4139,
+                        "disp": 4139,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "SOUTH MT",
+                        "salesLakhs": 51.8,
+                        "billed": 1121,
+                        "disp": 1121,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "West Branch",
+                        "salesLakhs": 44.6,
+                        "billed": 826,
+                        "disp": 826,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 19.6,
+                        "billed": 436,
+                        "disp": 436,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "asms": [
+                  {
+                        "name": "RoK South",
+                        "salesLakhs": 427.9,
+                        "billed": 10432,
+                        "disp": 10432,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "RoK North",
+                        "salesLakhs": 266.4,
+                        "billed": 5879,
+                        "disp": 5879,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "Konkan Goa",
+                        "salesLakhs": 184.4,
+                        "billed": 4139,
+                        "disp": 4139,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "KTK CENTRAL",
+                        "salesLakhs": 77.8,
+                        "billed": 1649,
+                        "disp": 1649,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "MT - KTK",
+                        "salesLakhs": 51.8,
+                        "billed": 1121,
+                        "disp": 1121,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "Unassigned",
+                        "salesLakhs": 44.6,
+                        "billed": 826,
+                        "disp": 826,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH-KTK",
+                        "salesLakhs": 19.6,
+                        "billed": 436,
+                        "disp": 436,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "prev3Dates": [
+                  "05.12.2026",
+                  "04.12.2026",
+                  "03.12.2026"
+            ],
+            "dateMatrix": [
+                  {
+                        "name": "RoK South",
+                        "vals": [
+                              {
+                                    "billed": 1027,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1245,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1624,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "RoK North",
+                        "vals": [
+                              {
+                                    "billed": 384,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 681,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1107,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "Konkan Goa",
+                        "vals": [
+                              {
+                                    "billed": 62,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 243,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1488,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "KTK CENTRAL",
+                        "vals": [
+                              {
+                                    "billed": 156,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 96,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 431,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "MT - KTK",
+                        "vals": [
+                              {
+                                    "billed": 154,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 239,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 376,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "Unassigned",
+                        "vals": [
+                              {
+                                    "billed": 144,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 598,
+                                    "pend": 0
+                              }
+                        ]
+                  }
+            ]
+      },
+      {
+            "id": 6,
+            "code": "IN8Y",
+            "name": "Hyderabad",
+            "type": "Racked",
+            "currTons": {
+                  "ref": 588.6,
+                  "dry": 349.2,
+                  "total": 937.8
+            },
+            "currCases": {
+                  "ref": 74408,
+                  "dry": 55397,
+                  "total": 129805
+            },
+            "sitTons": {
+                  "ref": 39.6,
+                  "dry": 31.2,
+                  "total": 70.8
+            },
+            "sitCases": {
+                  "ref": 5219,
+                  "dry": 5665,
+                  "total": 10884
+            },
+            "stockValueCr": {
+                  "total": 31.12,
+                  "ref": 25.13,
+                  "dry": 5.99,
+                  "sit": 0.0
+            },
+            "currUtil": {
+                  "ref": 75,
+                  "dry": 37,
+                  "total": 52
+            },
+            "sitUtil": {
+                  "ref": 5.8,
+                  "dry": 2.3,
+                  "total": 3.7
+            },
+            "combUtil": {
+                  "ref": 81.3,
+                  "dry": 39.2,
+                  "total": 55.2
+            },
+            "salesAmountLakhs": 1939.4,
+            "salesTargetLakhs": 1978.2,
+            "billedCases": 45355,
+            "dispatchCases": 45355,
+            "pendingCases": 0,
+            "dispatchTons": 372,
+            "fulfillmentRate": 100.0,
+            "cancellation": {
+                  "cases": 0,
+                  "pcs": 0,
+                  "valueLakhs": 0.0,
+                  "valueCr": 0.0,
+                  "kg": 0,
+                  "invCount": 0,
+                  "details": []
+            },
+            "channels": [
+                  {
+                        "name": "TT",
+                        "salesLakhs": 1101.0,
+                        "billed": 26574,
+                        "disp": 26574,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "MT",
+                        "salesLakhs": 471.2,
+                        "billed": 10638,
+                        "disp": 10638,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E Com",
+                        "salesLakhs": 209.9,
+                        "billed": 4241,
+                        "disp": 4241,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 157.3,
+                        "billed": 3902,
+                        "disp": 3902,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "bsms": [
+                  {
+                        "name": "KAT",
+                        "salesLakhs": 1101.0,
+                        "billed": 26574,
+                        "disp": 26574,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "SOUTH MT",
+                        "salesLakhs": 471.2,
+                        "billed": 10638,
+                        "disp": 10638,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E.Com",
+                        "salesLakhs": 209.9,
+                        "billed": 4241,
+                        "disp": 4241,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 157.3,
+                        "billed": 3902,
+                        "disp": 3902,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "asms": [
+                  {
+                        "name": "TELANGANA-MT",
+                        "salesLakhs": 537.9,
+                        "billed": 12129,
+                        "disp": 12129,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "Hyderabad Metro",
+                        "salesLakhs": 508.5,
+                        "billed": 13175,
+                        "disp": 13175,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "TELANGANA",
+                        "salesLakhs": 359.2,
+                        "billed": 8468,
+                        "disp": 8468,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "RoK North",
+                        "salesLakhs": 159.6,
+                        "billed": 3328,
+                        "disp": 3328,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH-APT",
+                        "salesLakhs": 157.3,
+                        "billed": 3902,
+                        "disp": 3902,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E Com",
+                        "salesLakhs": 138.6,
+                        "billed": 2646,
+                        "disp": 2646,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "RAYALSEEMA",
+                        "salesLakhs": 73.6,
+                        "billed": 1603,
+                        "disp": 1603,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "MT - KTK",
+                        "salesLakhs": 4.6,
+                        "billed": 104,
+                        "disp": 104,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "prev3Dates": [
+                  "05.12.2026",
+                  "04.12.2026",
+                  "03.12.2026"
+            ],
+            "dateMatrix": [
+                  {
+                        "name": "Hyderabad Metro",
+                        "vals": [
+                              {
+                                    "billed": 2047,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 918,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1625,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "TELANGANA-MT",
+                        "vals": [
+                              {
+                                    "billed": 1236,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 2077,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1554,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "TELANGANA",
+                        "vals": [
+                              {
+                                    "billed": 1026,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 949,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 657,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "AFH-APT",
+                        "vals": [
+                              {
+                                    "billed": 300,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 775,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 170,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "RoK North",
+                        "vals": [
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1043,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 293,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "E Com",
+                        "vals": [
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1378,
+                                    "pend": 0
+                              }
+                        ]
+                  }
+            ]
+      },
+      {
+            "id": 7,
+            "code": "IN7T",
+            "name": "Vijayawada",
+            "type": "Combined",
+            "currTons": {
+                  "ref": 386.6,
+                  "dry": 189.6,
+                  "total": 576.2
+            },
+            "currCases": {
+                  "ref": 45461,
+                  "dry": 31640,
+                  "total": 77100
+            },
+            "sitTons": {
+                  "ref": 0.0,
+                  "dry": 24.9,
+                  "total": 24.9
+            },
+            "sitCases": {
+                  "ref": 0,
+                  "dry": 4978,
+                  "total": 4978
+            },
+            "stockValueCr": {
+                  "total": 17.64,
+                  "ref": 14.69,
+                  "dry": 2.94,
+                  "sit": 0.0
+            },
+            "currUtil": {
+                  "ref": 95,
+                  "dry": 60,
+                  "total": 77
+            },
+            "sitUtil": {
+                  "ref": 0.0,
+                  "dry": 2.6,
+                  "total": 1.3
+            },
+            "combUtil": {
+                  "ref": 94.7,
+                  "dry": 62.5,
+                  "total": 78.4
+            },
+            "salesAmountLakhs": 1214.3,
+            "salesTargetLakhs": 1238.6,
+            "billedCases": 27004,
+            "dispatchCases": 27003,
+            "pendingCases": 1,
+            "dispatchTons": 221,
+            "fulfillmentRate": 100.0,
+            "cancellation": {
+                  "cases": 0,
+                  "pcs": 0,
+                  "valueLakhs": 0.0,
+                  "valueCr": 0.0,
+                  "kg": 0,
+                  "invCount": 0,
+                  "details": []
+            },
+            "channels": [
+                  {
+                        "name": "TT",
+                        "salesLakhs": 627.0,
+                        "billed": 15256,
+                        "disp": 15256,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "MT",
+                        "salesLakhs": 420.0,
+                        "billed": 8249,
+                        "disp": 8249,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 94.9,
+                        "billed": 2017,
+                        "disp": 2017,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E Com",
+                        "salesLakhs": 72.3,
+                        "billed": 1481,
+                        "disp": 1481,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "Staff Sales",
+                        "salesLakhs": 0.0,
+                        "billed": 1,
+                        "disp": 0,
+                        "pend": 1,
+                        "fill": 0.0
+                  }
+            ],
+            "bsms": [
+                  {
+                        "name": "KAT",
+                        "salesLakhs": 627.0,
+                        "billed": 15256,
+                        "disp": 15256,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "SOUTH MT",
+                        "salesLakhs": 420.0,
+                        "billed": 8250,
+                        "disp": 8249,
+                        "pend": 1,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH",
+                        "salesLakhs": 94.9,
+                        "billed": 2017,
+                        "disp": 2017,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E.Com",
+                        "salesLakhs": 72.3,
+                        "billed": 1481,
+                        "disp": 1481,
+                        "pend": 0,
+                        "fill": 100.0
+                  }
+            ],
+            "asms": [
+                  {
+                        "name": "MT - AP",
+                        "salesLakhs": 424.3,
+                        "billed": 8366,
+                        "disp": 8366,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "VIZAG",
+                        "salesLakhs": 322.7,
+                        "billed": 7704,
+                        "disp": 7704,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "VIJAYAWADA",
+                        "salesLakhs": 304.3,
+                        "billed": 7552,
+                        "disp": 7552,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "AFH-APT",
+                        "salesLakhs": 94.9,
+                        "billed": 2017,
+                        "disp": 2017,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "E Com",
+                        "salesLakhs": 68.0,
+                        "billed": 1364,
+                        "disp": 1364,
+                        "pend": 0,
+                        "fill": 100.0
+                  },
+                  {
+                        "name": "Staff Sale",
+                        "salesLakhs": 0.0,
+                        "billed": 1,
+                        "disp": 0,
+                        "pend": 1,
+                        "fill": 0.0
+                  }
+            ],
+            "prev3Dates": [
+                  "05.12.2026",
+                  "04.12.2026",
+                  "03.12.2026"
+            ],
+            "dateMatrix": [
+                  {
+                        "name": "MT - AP",
+                        "vals": [
+                              {
+                                    "billed": 54,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1457,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1389,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "VIZAG",
+                        "vals": [
+                              {
+                                    "billed": 511,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1643,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 662,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "VIJAYAWADA",
+                        "vals": [
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1319,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 1976,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "AFH-APT",
+                        "vals": [
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 258,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 347,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "E Com",
+                        "vals": [
+                              {
+                                    "billed": 388,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              }
+                        ]
+                  },
+                  {
+                        "name": "Staff Sale",
+                        "vals": [
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              },
+                              {
+                                    "billed": 0,
+                                    "pend": 0
+                              }
+                        ]
+                  }
+            ]
+      }
+];
+    const SOUTH_REGION_OVERALL = {
+      "code": "SOUTH",
+      "name": "South Region Overall",
+      "currTons": {
+            "ref": 3205.1,
+            "dry": 2326.6,
+            "total": 5531.6
+      },
+      "currCases": {
+            "ref": 391817,
+            "dry": 369411,
+            "total": 761227
+      },
+      "sitTons": {
+            "ref": 260.9,
+            "dry": 273.7,
+            "total": 534.5
+      },
+      "sitCases": {
+            "ref": 33114,
+            "dry": 36911,
+            "total": 70025
+      },
+      "stockValueCr": {
+            "total": 171.08,
+            "ref": 134.04,
+            "dry": 37.02,
+            "sit": 0.0
+      },
+      "currUtil": {
+            "ref": 75.1,
+            "dry": 57.4,
+            "total": 65.3
+      },
+      "sitUtil": {
+            "ref": 7.0,
+            "dry": 3.1,
+            "total": 4.9
+      },
+      "combUtil": {
+            "ref": 82.5,
+            "dry": 60.5,
+            "total": 70.0
+      },
+      "salesAmountLakhs": 12219.2,
+      "salesTargetLakhs": 12463.5,
+      "billedCases": 283297,
+      "dispatchCases": 283296,
+      "pendingCases": 1,
+      "dispatchTons": 2323,
+      "fulfillmentRate": 100.0,
+      "cancellation": {
+            "cases": 9,
+            "pcs": 1080,
+            "valueLakhs": 1.01,
+            "valueCr": 0.01,
+            "kg": 85,
+            "invCount": 2,
+            "details": [
+                  {
+                        "depot": "Cochin",
+                        "rd": "SCOOTSY LOGISTICS PRIVATE LIMITED",
+                        "cases": 9,
+                        "pcs": 1080,
+                        "valueLakhs": 1.01,
+                        "kg": 85
+                  }
+            ]
+      },
+      "channels": [
+            {
+                  "name": "TT",
+                  "salesLakhs": 8388.0,
+                  "billed": 203387,
+                  "disp": 203387,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "MT",
+                  "salesLakhs": 2168.4,
+                  "billed": 45724,
+                  "disp": 45724,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "E Com",
+                  "salesLakhs": 1048.4,
+                  "billed": 20577,
+                  "disp": 20577,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "AFH",
+                  "salesLakhs": 552.9,
+                  "billed": 12338,
+                  "disp": 12338,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "West Branch",
+                  "salesLakhs": 44.6,
+                  "billed": 826,
+                  "disp": 826,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "East Branch",
+                  "salesLakhs": 15.8,
+                  "billed": 432,
+                  "disp": 432,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "CSD",
+                  "salesLakhs": 1.0,
+                  "billed": 11,
+                  "disp": 11,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "Staff Sales",
+                  "salesLakhs": 0.1,
+                  "billed": 1,
+                  "disp": 1,
+                  "pend": 1,
+                  "fill": 52.4
+            }
+      ],
+      "bsms": [
+            {
+                  "name": "TAK",
+                  "salesLakhs": 4208.1,
+                  "billed": 105362,
+                  "disp": 105362,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "KAT",
+                  "salesLakhs": 3995.4,
+                  "billed": 93886,
+                  "disp": 93886,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "SOUTH MT",
+                  "salesLakhs": 2168.5,
+                  "billed": 45725,
+                  "disp": 45724,
+                  "pend": 1,
+                  "fill": 100.0
+            },
+            {
+                  "name": "E.Com",
+                  "salesLakhs": 1048.4,
+                  "billed": 20577,
+                  "disp": 20577,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "AFH",
+                  "salesLakhs": 552.9,
+                  "billed": 12338,
+                  "disp": 12338,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "West",
+                  "salesLakhs": 184.4,
+                  "billed": 4139,
+                  "disp": 4139,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "West Branch",
+                  "salesLakhs": 44.6,
+                  "billed": 826,
+                  "disp": 826,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "East Branch",
+                  "salesLakhs": 15.8,
+                  "billed": 432,
+                  "disp": 432,
+                  "pend": 0,
+                  "fill": 100.0
+            }
+      ],
+      "asms": [
+            {
+                  "name": "MT - KTK",
+                  "salesLakhs": 887.9,
+                  "billed": 17860,
+                  "disp": 17860,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "E Com",
+                  "salesLakhs": 788.7,
+                  "billed": 15449,
+                  "disp": 15449,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "Madurai",
+                  "salesLakhs": 659.1,
+                  "billed": 16382,
+                  "disp": 16382,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "COIMBATORE",
+                  "salesLakhs": 645.6,
+                  "billed": 16849,
+                  "disp": 16849,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "KERALA NORTH",
+                  "salesLakhs": 639.9,
+                  "billed": 15562,
+                  "disp": 15562,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "TRICHY",
+                  "salesLakhs": 607.0,
+                  "billed": 15414,
+                  "disp": 15414,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "KTK CENTRAL",
+                  "salesLakhs": 540.8,
+                  "billed": 11655,
+                  "disp": 11655,
+                  "pend": 0,
+                  "fill": 100.0
+            },
+            {
+                  "name": "TELANGANA-MT",
+                  "salesLakhs": 537.9,
+                  "billed": 12129,
+                  "disp": 12129,
+                  "pend": 0,
+                  "fill": 100.0
+            }
+      ],
+      "prev3Dates": [
+            "05.12.2026",
+            "04.12.2026",
+            "03.12.2026"
+      ],
+      "dateMatrix": [
+            {
+                  "name": "Bangalore",
+                  "vals": [
+                        {
+                              "billed": 7804,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 6025,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 6756,
+                              "pend": 0
+                        }
+                  ]
+            },
+            {
+                  "name": "Chennai",
+                  "vals": [
+                        {
+                              "billed": 3132,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 4654,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 6638,
+                              "pend": 0
+                        }
+                  ]
+            },
+            {
+                  "name": "Cochin",
+                  "vals": [
+                        {
+                              "billed": 3237,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 9958,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 5269,
+                              "pend": 0
+                        }
+                  ]
+            },
+            {
+                  "name": "Coimbatore",
+                  "vals": [
+                        {
+                              "billed": 2637,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 6765,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 4333,
+                              "pend": 0
+                        }
+                  ]
+            },
+            {
+                  "name": "Hubli",
+                  "vals": [
+                        {
+                              "billed": 1951,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 2504,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 5705,
+                              "pend": 0
+                        }
+                  ]
+            },
+            {
+                  "name": "Hyderabad",
+                  "vals": [
+                        {
+                              "billed": 4685,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 6341,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 5677,
+                              "pend": 0
+                        }
+                  ]
+            },
+            {
+                  "name": "Vijayawada",
+                  "vals": [
+                        {
+                              "billed": 953,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 4677,
+                              "pend": 0
+                        },
+                        {
+                              "billed": 4374,
+                              "pend": 0
+                        }
+                  ]
+            }
+      ]
+};
+
+    // State
+    let currentStage = 'overview'; // 'overview' | 'network' | 'depot'
+    let currentDepotIndex = 0; // 0..6
+    let currentSpaceCategoryFilter = 'MAIN';
+    let isPlaying = true;
+    let isTransitioning = false;
+    let stepDuration = 9000;
+    let remainingTime = 9000;
+    let timerInterval = null;
+    let lastZoomOrigin = { x: 50, y: 50 };
+    let activeBeamRafId = null;
+
+    const NODE_POSITIONS = [
+      { xPct: 6.67, yPct: 65.28 },
+      { xPct: 20.83, yPct: 34.72 },
+      { xPct: 35.00, yPct: 65.28 },
+      { xPct: 50.00, yPct: 34.72 },
+      { xPct: 65.00, yPct: 65.28 },
+      { xPct: 79.17, yPct: 34.72 },
+      { xPct: 93.33, yPct: 65.28 }
+    ];
+
+    const SEGMENT_CURVES = [
+      { p0: {x: 80, y: 235}, p1: {x: 168.4, y: 235}, p2: {x: 161.6, y: 125}, p3: {x: 250, y: 125}, len: 230 },
+      { p0: {x: 250, y: 125}, p1: {x: 338.4, y: 125}, p2: {x: 331.6, y: 235}, p3: {x: 420, y: 235}, len: 230 },
+      { p0: {x: 420, y: 235}, p1: {x: 513.6, y: 235}, p2: {x: 506.4, y: 125}, p3: {x: 600, y: 125}, len: 230 },
+      { p0: {x: 600, y: 125}, p1: {x: 693.6, y: 125}, p2: {x: 686.4, y: 235}, p3: {x: 780, y: 235}, len: 230 },
+      { p0: {x: 780, y: 235}, p1: {x: 868.4, y: 235}, p2: {x: 861.6, y: 125}, p3: {x: 950, y: 125}, len: 230 },
+      { p0: {x: 950, y: 125}, p1: {x: 1038.4, y: 125}, p2: {x: 1031.6, y: 235}, p3: {x: 1120, y: 235}, len: 230 }
+    ];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      updateClock();
+      setInterval(updateClock, 1000);
+      initNavPills();
+      renderNetworkNodes();
+      renderCurrentDashboard();
+      updateTopSummary();
+      startSlideshowTimer();
+    });
+
+    function updateClock() {
+      const el = document.getElementById('live-clock');
+      if (el) el.innerText = new Date().toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function updateTopSummary() {
+      if (!SOUTH_REGION_OVERALL.currTons) return;
+      document.getElementById('top-ref-tons').innerText = `${Math.round(SOUTH_REGION_OVERALL.currTons.ref).toLocaleString()} T`;
+      document.getElementById('top-dry-tons').innerText = `${Math.round(SOUTH_REGION_OVERALL.currTons.dry).toLocaleString()} T`;
+      document.getElementById('top-sit-tons').innerText = `${Math.round(SOUTH_REGION_OVERALL.sitTons.total).toLocaleString()} T`;
+    }
+
+    function initNavPills() {
+      const mainContainer = document.getElementById('depot-nav-pills');
+      if (!mainContainer) return;
+      mainContainer.innerHTML = '';
+      DEPOTS_DATA.forEach((d, idx) => {
+        const btn = document.createElement('button');
+        btn.id = `pill-depot-${idx}`;
+        btn.onclick = () => {
+          currentDepotIndex = idx;
+          openDepotView(idx);
+        };
+        btn.className = 'px-2 py-0.5 rounded text-[11px] font-semibold border transition flex items-center gap-1 bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+        btn.innerHTML = `<span>0${d.id}</span> <span>${d.name.split(' ')[0]}</span>`;
+        mainContainer.appendChild(btn);
+      });
+    }
+
+    function updateStageButtons() {
+      const bOv = document.getElementById('btn-view-overview');
+      const bNet = document.getElementById('btn-view-network');
+      const bDep = document.getElementById('btn-view-depot');
+      const act = 'px-2.5 py-0.5 rounded text-[11px] font-bold transition bg-white text-indigo-950 shadow-sm';
+      const inact = 'px-2.5 py-0.5 rounded text-[11px] font-semibold transition text-indigo-100 hover:bg-white/15';
+      if (bOv) bOv.className = currentStage === 'overview' ? act : inact;
+      if (bNet) bNet.className = currentStage === 'network' ? act : inact;
+      if (bDep) bDep.className = currentStage === 'depot' ? act : inact;
+
+      const d = DEPOTS_DATA[currentDepotIndex];
+      const ind = document.getElementById('active-depot-indicator');
+      if (ind && d) ind.innerText = `0${d.id} ${d.name.split(' ')[0]}`;
+
+      const allPill = document.getElementById('pill-depot-all');
+      if (allPill) {
+        allPill.className = currentStage === 'overview'
+          ? 'px-2 py-0.5 rounded text-[11px] font-bold border border-indigo-400 bg-indigo-600 text-white shadow-sm flex items-center gap-1'
+          : 'px-2 py-0.5 rounded text-[11px] font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center gap-1';
+      }
+      DEPOTS_DATA.forEach((dep, idx) => {
+        const pill = document.getElementById(`pill-depot-${idx}`);
+        if (!pill) return;
+        pill.className = (currentStage === 'depot' && idx === currentDepotIndex)
+          ? 'px-2 py-0.5 rounded text-[11px] font-bold border border-indigo-400 bg-indigo-50 text-indigo-700 shadow-sm ring-1 ring-indigo-300 flex items-center gap-1'
+          : 'px-2 py-0.5 rounded text-[11px] font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 flex items-center gap-1';
+      });
+    }
+
+    // =========================================================================
+    // 7-DEPOT NETWORK PIPELINE & ZOOM TRANSITIONS
+    // =========================================================================
+    function updateTimelineSegments() {
+      for (let i = 0; i < 6; i++) {
+        const isReached = i < currentDepotIndex;
+        const glow = document.getElementById(`seg-${i}-glow`);
+        const tube = document.getElementById(`seg-${i}-tube`);
+        const pulse = document.getElementById(`seg-${i}-pulse`);
+        const bg = document.getElementById(`seg-${i}-bg`);
+        const dotted = document.getElementById(`seg-${i}-dotted`);
+        if (isReached) {
+          if (glow) glow.classList.remove('hidden');
+          if (tube) tube.classList.remove('hidden');
+          if (pulse) pulse.classList.remove('hidden');
+          if (bg) bg.classList.add('hidden');
+          if (dotted) dotted.classList.add('hidden');
+        } else {
+          if (glow) glow.classList.add('hidden');
+          if (tube) tube.classList.add('hidden');
+          if (pulse) pulse.classList.add('hidden');
+          if (bg) bg.classList.remove('hidden');
+          if (dotted) dotted.classList.remove('hidden');
+        }
+      }
+    }
+
+    const MAP_TERRITORY_SHAPES = [
+      // 01 Bangalore: Detailed multi-vertex Karnataka-style GIS territory
+      "M22,28 L30,14 L42,18 L52,10 L62,22 L74,14 L82,28 L96,24 L108,34 L122,30 L132,46 L142,56 L130,68 L138,84 L126,98 L134,112 L116,122 L102,132 L86,126 L74,138 L58,128 L46,118 L30,124 L22,106 L32,90 L18,74 L28,58 L16,42 Z",
+      // 02 Chennai: Detailed North TN coastal territory with crinkly eastern coastline
+      "M38,20 L52,12 L68,18 L84,10 L102,14 L118,8 L132,20 L144,16 L148,34 L138,48 L146,64 L136,80 L144,98 L128,116 L112,130 L92,124 L76,136 L58,122 L42,110 L28,96 L36,78 L22,62 L32,44 Z",
+      // 03 Cochin: Slender NW-to-SE Kerala coastal strip with fine coastal indentations
+      "M28,8 L42,12 L52,24 L64,32 L72,46 L86,56 L94,72 L108,84 L116,102 L126,118 L118,136 L102,134 L92,120 L80,108 L70,94 L58,82 L48,66 L36,52 L28,34 L20,18 Z",
+      // 04 Coimbatore: Detailed Western Ghats / Kongu territory
+      "M18,32 L36,24 L48,14 L64,20 L78,10 L96,16 L114,12 L128,24 L144,20 L150,40 L138,56 L148,74 L136,92 L144,110 L124,124 L104,132 L86,122 L70,134 L54,120 L38,128 L26,108 L34,88 L18,70 L28,50 Z",
+      // 05 Hubli: Broad North Karnataka / Deccan plateau territory
+      "M24,24 L42,14 L60,18 L78,10 L98,16 L118,12 L136,20 L150,34 L140,54 L152,72 L140,92 L148,112 L126,126 L104,134 L82,124 L62,136 L44,122 L26,112 L18,92 L28,74 L16,54 L26,38 Z",
+      // 06 Hyderabad: Detailed Telangana polygonal Deccan territory
+      "M32,18 L52,10 L72,16 L94,8 L114,18 L136,16 L150,32 L142,52 L154,70 L140,90 L146,110 L124,126 L100,134 L76,124 L54,132 L36,116 L20,98 L28,76 L16,54 L28,36 Z",
+      // 07 Vijayawada: Detailed Coastal Andhra territory
+      "M18,46 L36,34 L52,24 L72,26 L88,14 L110,18 L132,12 L148,28 L154,50 L140,70 L146,92 L126,112 L106,128 L82,136 L60,124 L40,128 L24,106 L32,84 L16,66 Z"
+    ];
+
+    const MAP_TERRITORY_GRADIENTS = [
+      ["#2d7a4d", "#1b5432", "#133d24"], // 01 Bangalore: Deep Emerald
+      ["#2b78b8", "#184e82", "#0f365c"], // 02 Chennai: Coastal Blue
+      ["#288c7e", "#145c53", "#0c3d37"], // 03 Cochin: Deep Teal
+      ["#d48a41", "#a86220", "#7d4613"], // 04 Coimbatore: Ochre Amber
+      ["#b84537", "#85271d", "#5c1811"], // 05 Hubli: Terracotta Crimson
+      ["#bf8e42", "#8c6222", "#634313"], // 06 Hyderabad: Golden Bronze
+      ["#3b487d", "#222b54", "#151b38"]  // 07 Vijayawada: Deep Navy-Indigo
+    ];
+
+    function renderNetworkNodes() {
+      const container = document.getElementById('nodes-container');
+      if (!container) return;
+      container.innerHTML = '';
+      DEPOTS_DATA.forEach((depot, idx) => {
+        const pos = NODE_POSITIONS[idx];
+        const shape = MAP_TERRITORY_SHAPES[idx % MAP_TERRITORY_SHAPES.length];
+        const [c1, c2, cBorder] = MAP_TERRITORY_GRADIENTS[idx % MAP_TERRITORY_GRADIENTS.length];
+        const shortName = depot.name.replace(' New DC', '').toUpperCase();
+        const nodeWrapper = document.createElement('div');
+        nodeWrapper.className = 'absolute flex flex-col items-center justify-center cursor-pointer group';
+        nodeWrapper.style.left = `${pos.xPct}%`;
+        nodeWrapper.style.top = `${pos.yPct}%`;
+        nodeWrapper.style.transform = 'translate(-50%, -50%)';
+        nodeWrapper.onclick = (e) => {
+          e.stopPropagation();
+          currentDepotIndex = idx;
+          openDepotView(idx);
+        };
+        nodeWrapper.innerHTML = `
+          <div id="node-ring-${idx}" class="hidden pointer-events-none"></div>
+          <div id="node-circle-${idx}" class="relative w-[256px] h-[208px] flex flex-col items-center justify-center transition-all duration-500 hover:scale-105 drop-shadow-2xl">
+            <svg viewBox="0 0 170 144" class="absolute inset-0 w-full h-full overflow-visible pointer-events-none">
+              <defs>
+                <radialGradient id="terrGrad-${idx}" cx="40%" cy="35%" r="70%">
+                  <stop offset="0%" stop-color="${c1}" />
+                  <stop offset="100%" stop-color="${c2}" />
+                </radialGradient>
+              </defs>
+              <path d="${shape}" fill="rgba(15,23,42,0.22)" transform="translate(3,6)" />
+              <path id="node-path-${idx}" d="${shape}" fill="url(#terrGrad-${idx})" stroke="${cBorder}" stroke-width="2.2" stroke-linejoin="round" />
+              <path d="M36,42 L84,58 L126,48 M54,88 L98,74 L122,98 M76,22 L84,118" stroke="rgba(255,255,255,0.24)" stroke-width="0.85" fill="none" />
+            </svg>
+            <div class="relative z-10 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
+              <svg class="w-4 h-4 text-white drop-shadow mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"/>
+                <circle cx="12" cy="11" r="2.2" fill="currentColor"/>
+              </svg>
+              <span id="node-label-${idx}" class="text-sm sm:text-base font-display font-black text-white tracking-wide leading-tight drop-shadow">${shortName}</span>
+              <span id="node-badge-${idx}" class="text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full mt-1 bg-black/25 text-white border border-white/60 shadow-sm">${depot.currUtil.total}% Util</span>
+              <span class="text-xs font-mono font-extrabold text-white/95 mt-0.5 drop-shadow">₹${(depot.salesAmountLakhs / 100).toFixed(1)} Cr</span>
+            </div>
+          </div>
+        `;
+        container.appendChild(nodeWrapper);
+      });
+      updateActiveNodeHighlight();
+    }
+
+    function updateActiveNodeHighlight() {
+      const targetEl = document.getElementById('network-target-name');
+      if (targetEl && DEPOTS_DATA[currentDepotIndex]) {
+        targetEl.innerText = `0${DEPOTS_DATA[currentDepotIndex].id} ${DEPOTS_DATA[currentDepotIndex].name.replace(' New DC', '')}`;
+      }
+      DEPOTS_DATA.forEach((d, idx) => {
+        const circle = document.getElementById(`node-circle-${idx}`);
+        const path = document.getElementById(`node-path-${idx}`);
+        const badge = document.getElementById(`node-badge-${idx}`);
+        const [, , cBorder] = MAP_TERRITORY_GRADIENTS[idx % MAP_TERRITORY_GRADIENTS.length];
+        const isCurrent = idx === currentDepotIndex;
+        const isReached = idx < currentDepotIndex;
+        if (!circle) return;
+        if (isCurrent) {
+          circle.className = 'relative w-[256px] h-[208px] flex flex-col items-center justify-center transition-all duration-500 scale-110 drop-shadow-2xl z-20';
+          if (path) { path.setAttribute('stroke', '#ffffff'); path.setAttribute('stroke-width', '3.5'); }
+          if (badge) { badge.className = 'text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full mt-1 bg-white text-slate-900 shadow-sm'; badge.innerText = `${d.currUtil.total}% Util`; }
+        } else if (isReached) {
+          circle.className = 'relative w-[256px] h-[208px] flex flex-col items-center justify-center transition-all duration-500 hover:scale-105 drop-shadow-xl opacity-95';
+          if (path) { path.setAttribute('stroke', cBorder); path.setAttribute('stroke-width', '2.5'); }
+          if (badge) { badge.className = 'text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full mt-1 bg-black/30 text-emerald-200 border border-emerald-300/70'; badge.innerText = `✓ ${d.currUtil.total}%`; }
+        } else {
+          circle.className = 'relative w-[256px] h-[208px] flex flex-col items-center justify-center transition-all duration-500 hover:scale-105 drop-shadow-xl opacity-95';
+          if (path) { path.setAttribute('stroke', cBorder); path.setAttribute('stroke-width', '2.2'); }
+          if (badge) { badge.className = 'text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full mt-1 bg-black/25 text-white border border-white/60'; badge.innerText = `${d.currUtil.total}% Util`; }
+        }
+      });
+      updateTimelineSegments();
+    }
+
+    function getDepotTransformOrigin(depotIdx) {
+      const container = document.getElementById('pipeline-container');
+      const circle = document.getElementById(`node-circle-${depotIdx}`);
+      if (container && circle) {
+        const contRect = container.getBoundingClientRect();
+        const circRect = circle.getBoundingClientRect();
+        if (contRect.width > 0 && contRect.height > 0) {
+          return {
+            x: (((circRect.left + circRect.width / 2 - contRect.left) / contRect.width) * 100).toFixed(2),
+            y: (((circRect.top + circRect.height / 2 - contRect.top) / contRect.height) * 100).toFixed(2)
+          };
+        }
+      }
+      const pos = NODE_POSITIONS[depotIdx] || NODE_POSITIONS[0];
+      return { x: pos.xPct.toFixed(2), y: pos.yPct.toFixed(2) };
+    }
+
+    function getCubicBezierPoint(curve, t) {
+      const mt = 1 - t;
+      return {
+        x: mt*mt*mt*curve.p0.x + 3*mt*mt*t*curve.p1.x + 3*mt*t*t*curve.p2.x + t*t*t*curve.p3.x,
+        y: mt*mt*mt*curve.p0.y + 3*mt*mt*t*curve.p1.y + 3*mt*t*t*curve.p2.y + t*t*t*curve.p3.y
+      };
+    }
+
+    function jumpToOverview() {
+      if (isTransitioning) return;
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      currentStage = 'overview';
+      currentSpaceCategoryFilter = 'MAIN';
+      document.getElementById('view-network').classList.add('hidden');
+      document.getElementById('view-network').classList.remove('flex');
+      document.getElementById('view-dashboard').classList.remove('hidden');
+      document.getElementById('view-dashboard').classList.add('grid');
+      renderCurrentDashboard();
+      startSlideshowTimer();
+    }
+
+    function openDepotView(targetIdx) {
+      if (isTransitioning) return;
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      if (typeof targetIdx === 'number') currentDepotIndex = targetIdx;
+      currentSpaceCategoryFilter = 'MAIN';
+      isTransitioning = true;
+
+      const netView = document.getElementById('view-network');
+      const dashView = document.getElementById('view-dashboard');
+      const pipeCont = document.getElementById('pipeline-container');
+
+      const wasOnNetwork = netView && !netView.classList.contains('hidden');
+      currentStage = 'depot';
+
+      if (wasOnNetwork && pipeCont) {
+        const origin = getDepotTransformOrigin(currentDepotIndex);
+        lastZoomOrigin = origin;
+        pipeCont.style.transformOrigin = `${origin.x}% ${origin.y}%`;
+        pipeCont.classList.remove('zooming-out-start', 'zooming-out-end');
+        pipeCont.classList.add('zooming-in');
+
+        setTimeout(() => {
+          netView.classList.add('hidden');
+          netView.classList.remove('flex');
+          pipeCont.classList.remove('zooming-in');
+          pipeCont.style.transformOrigin = '50% 50%';
+
+          dashView.classList.remove('hidden', 'zoom-leave-out');
+          dashView.classList.add('grid', 'zoom-land-in');
+          renderCurrentDashboard();
+
+          setTimeout(() => {
+            dashView.classList.remove('zoom-land-in');
+            isTransitioning = false;
+            startSlideshowTimer();
+          }, 700);
+        }, 1450);
+      } else {
+        netView.classList.add('hidden');
+        netView.classList.remove('flex');
+        dashView.classList.remove('hidden', 'zoom-leave-out');
+        dashView.classList.add('grid', 'zoom-land-in');
+        renderCurrentDashboard();
+        setTimeout(() => {
+          dashView.classList.remove('zoom-land-in');
+          isTransitioning = false;
+          startSlideshowTimer();
+        }, 350);
+      }
+    }
+
+    function returnToNetwork(isAutoCycle = false) {
+      if (isTransitioning) return;
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      currentStage = 'network';
+      isTransitioning = true;
+
+      const netView = document.getElementById('view-network');
+      const dashView = document.getElementById('view-dashboard');
+      const pipeCont = document.getElementById('pipeline-container');
+
+      const wasOnDash = dashView && !dashView.classList.contains('hidden');
+      if (wasOnDash) {
+        dashView.classList.remove('zoom-land-in');
+        dashView.classList.add('zoom-leave-out');
+        setTimeout(() => {
+          dashView.classList.add('hidden');
+          dashView.classList.remove('grid', 'zoom-leave-out');
+
+          netView.classList.remove('hidden');
+          netView.classList.add('flex');
+          updateActiveNodeHighlight();
+          updateStageButtons();
+
+          const origin = getDepotTransformOrigin(currentDepotIndex) || lastZoomOrigin;
+          if (pipeCont) {
+            pipeCont.style.transformOrigin = `${origin.x}% ${origin.y}%`;
+            pipeCont.classList.remove('zooming-in', 'zooming-out-end');
+            pipeCont.classList.add('zooming-out-start');
+            void pipeCont.offsetWidth;
+            pipeCont.classList.remove('zooming-out-start');
+            pipeCont.classList.add('zooming-out-end');
+          }
+
+          setTimeout(() => {
+            if (pipeCont) {
+              pipeCont.classList.remove('zooming-out-end');
+              pipeCont.style.transformOrigin = '50% 50%';
+            }
+            if (isAutoCycle) {
+              setTimeout(() => animateAdvanceToNextDepot(), 500);
+            } else {
+              isTransitioning = false;
+              startSlideshowTimer();
+            }
+          }, 650);
+        }, 280);
+      } else {
+        netView.classList.remove('hidden');
+        netView.classList.add('flex');
+        updateActiveNodeHighlight();
+        updateStageButtons();
+        isTransitioning = false;
+        startSlideshowTimer();
+      }
+    }
+
+    function animateAdvanceToNextDepot() {
+      if (activeBeamRafId) { cancelAnimationFrame(activeBeamRafId); activeBeamRafId = null; }
+      isTransitioning = true;
+      const fromIdx = currentDepotIndex;
+      const toIdx = currentDepotIndex + 1;
+
+      if (toIdx >= DEPOTS_DATA.length) {
+        isTransitioning = false;
+        currentDepotIndex = 0;
+        jumpToOverview();
+        return;
+      }
+
+      const curve = SEGMENT_CURVES[fromIdx] || SEGMENT_CURVES[0];
+      const glow = document.getElementById(`seg-${fromIdx}-glow`);
+      const tube = document.getElementById(`seg-${fromIdx}-tube`);
+      const pulse = document.getElementById(`seg-${fromIdx}-pulse`);
+      const bg = document.getElementById(`seg-${fromIdx}-bg`);
+      const dotted = document.getElementById(`seg-${fromIdx}-dotted`);
+      const tGlow = document.getElementById('tracer-glow');
+      const tOrb = document.getElementById('tracer-orb');
+      const tCore = document.getElementById('tracer-core');
+      const len = curve.len;
+
+      if (glow) { glow.classList.remove('hidden'); glow.style.strokeDasharray = `${len}`; glow.style.strokeDashoffset = `${len}`; }
+      if (tube) { tube.classList.remove('hidden'); tube.style.strokeDasharray = `${len}`; tube.style.strokeDashoffset = `${len}`; }
+      if (pulse) pulse.classList.add('hidden');
+      [tGlow, tOrb, tCore].forEach(el => { if (el) { el.setAttribute('cx', curve.p0.x); el.setAttribute('cy', curve.p0.y); el.classList.remove('hidden'); } });
+
+      const startTime = performance.now();
+      const duration = 900;
+      function step(now) {
+        const p = Math.min(1, (now - startTime) / duration);
+        const ease = p < 0.5 ? 4*p*p*p : 1 - Math.pow(-2*p + 2, 3)/2;
+        const offset = len * (1 - ease);
+        if (tube) tube.style.strokeDashoffset = `${offset}`;
+        if (glow) glow.style.strokeDashoffset = `${offset}`;
+        const pt = getCubicBezierPoint(curve, ease);
+        [tGlow, tOrb, tCore].forEach(el => { if (el) { el.setAttribute('cx', pt.x); el.setAttribute('cy', pt.y); } });
+
+        if (p < 1) {
+          activeBeamRafId = requestAnimationFrame(step);
+        } else {
+          activeBeamRafId = null;
+          [tGlow, tOrb, tCore].forEach(el => el && el.classList.add('hidden'));
+          if (bg) bg.classList.add('hidden');
+          if (dotted) dotted.classList.add('hidden');
+          if (pulse) pulse.classList.remove('hidden');
+          if (tube) { tube.style.strokeDasharray = ''; tube.style.strokeDashoffset = ''; }
+          if (glow) { glow.style.strokeDasharray = ''; glow.style.strokeDashoffset = ''; }
+          currentDepotIndex = toIdx;
+          updateActiveNodeHighlight();
+          isTransitioning = false;
+          startSlideshowTimer();
+        }
+      }
+      activeBeamRafId = requestAnimationFrame(step);
+    }
+
+    // =========================================================================
+    // STRICT 3-COLUMN PURPLE GRADIENT RENDERER (OVERALL & DEPOT)
+    // =========================================================================
+    const RD_CHANNEL_COLORS = {
+      'TT': 'bg-purple-700 text-white',
+      'MT': 'bg-indigo-600 text-white',
+      'E Com': 'bg-fuchsia-600 text-white',
+      'East Branch': 'bg-violet-600 text-white',
+      'West Branch': 'bg-sky-600 text-white',
+      'AFH': 'bg-amber-500 text-purple-950',
+      'CSD': 'bg-emerald-600 text-white',
+      'Staff Sales': 'bg-rose-600 text-white'
+    };
+
+    function fmtCr(lakhs) {
+      return lakhs >= 100 ? `₹${(lakhs / 100).toFixed(2)} Cr` : `₹${lakhs.toFixed(1)} L`;
+    }
+
+    function fmtShortDate(dstr) {
+      const p = (dstr || '').split('.');
+      if (p.length === 3) {
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const m = months[parseInt(p[1], 10) - 1] || p[1];
+        return `${p[0]} ${m}`;
+      }
+      return dstr;
+    }
+
+    function renderCurrentDashboard() {
+      const isOverall = (currentStage === 'overview');
+      const data = isOverall ? SOUTH_REGION_OVERALL : (DEPOTS_DATA[currentDepotIndex] || DEPOTS_DATA[0]);
+      const shortName = isOverall ? 'South Region' : data.name.replace(' New DC', '');
+
+      const hdrTitle = document.getElementById('header-main-title');
+      if (hdrTitle) hdrTitle.innerText = isOverall ? 'Live Dynamic Dashboard – South Region' : `Live Dynamic Dashboard – ${shortName} Depot`;
+
+      const billedTot = data.billedCases || 0;
+      const pendCases = data.pendingCases ?? Math.max(0, billedTot - data.dispatchCases);
+      const amtStr = fmtCr(data.salesAmountLakhs || 0);
+      const achPct = data.salesTargetLakhs > 0 ? ((data.salesAmountLakhs / data.salesTargetLakhs) * 100).toFixed(1) : '100.0';
+      const topCh = (data.channels && data.channels[0]) ? data.channels[0].name : 'TT';
+      const sv = data.stockValueCr || { total: 0, ref: 0, dry: 0, sit: 0 };
+
+      // Column 1: Stock & WH Utilization
+      document.getElementById('col1-title').innerText = isOverall ? '1. STOCK & WH UTILIZATION' : `1. STOCK & WH – ${shortName.toUpperCase()}`;
+      document.getElementById('col1-val-badge').innerText = `₹${(sv.total || 0).toFixed(1)} Cr`;
+      document.getElementById('kpi-stock-tons').innerText = `${data.currTons.total.toLocaleString()} T`;
+      document.getElementById('kpi-stock-split').innerText = `REF: ${data.currTons.ref.toLocaleString()} | DRY: ${data.currTons.dry.toLocaleString()}`;
+      document.getElementById('kpi-sit-tons').innerText = `${data.sitTons.total.toLocaleString()} T`;
+      document.getElementById('kpi-sit-split').innerText = `REF: ${data.sitTons.ref.toLocaleString()} | DRY: ${data.sitTons.dry.toLocaleString()}`;
+
+      document.getElementById('col1-stock-table').innerHTML = [
+        { lbl: 'Total Stock', t: `${data.currTons.total.toLocaleString()}`, c: data.currCases.total.toLocaleString(), v: `₹${(sv.total || 0).toFixed(1)}Cr`, cls: 'bg-purple-50/70 font-black' },
+        { lbl: 'REF (AC)', t: `${data.currTons.ref.toLocaleString()}`, c: data.currCases.ref.toLocaleString(), v: `₹${(sv.ref || 0).toFixed(1)}Cr`, cls: '' },
+        { lbl: 'DRY (Non-AC)', t: `${data.currTons.dry.toLocaleString()}`, c: data.currCases.dry.toLocaleString(), v: `₹${(sv.dry || 0).toFixed(1)}Cr`, cls: '' },
+        { lbl: 'SIT Stock', t: `${data.sitTons.total.toLocaleString()}`, c: data.sitCases.total.toLocaleString(), v: `₹${(sv.sit || 0).toFixed(1)}Cr`, cls: 'bg-amber-50/60' }
+      ].map(r => `
+        <div class="grid grid-cols-12 py-1 px-2.5 items-center ${r.cls}">
+          <div class="col-span-4 font-sans font-bold text-slate-800">${r.lbl}</div>
+          <div class="col-span-3 text-right font-black text-purple-950">${r.t} T</div>
+          <div class="col-span-2 text-right font-bold text-slate-700">${r.c}</div>
+          <div class="col-span-3 text-right font-extrabold text-indigo-900">${r.v}</div>
+        </div>`).join('');
+
+      const cu = data.currUtil || { ref: 0, dry: 0, total: 0 };
+      const su = data.sitUtil || { ref: 0, dry: 0, total: 0 };
+      const co = data.combUtil || { ref: 0, dry: 0, total: 0 };
+      document.getElementById('col1-util-hdr').innerText = isOverall ? 'Warehouse Utilization (7 Depots)' : `WH Utilization – ${shortName} (${data.type})`;
+      document.getElementById('col1-util-curr').innerText = `${cu.total}%`;
+      document.getElementById('col1-util-sit').innerText = `${su.total}%`;
+      document.getElementById('col1-util-comb').innerText = `${co.total}%`;
+
+      const utilBody = document.getElementById('col1-util-body');
+      if (isOverall) {
+        const sortedDepots = [...DEPOTS_DATA].map((d, idx) => ({ d, idx })).sort((a, b) => b.d.currUtil.total - a.d.currUtil.total);
+        utilBody.innerHTML = sortedDepots.map(({ d, idx }) => {
+          const pct = Math.min(100, d.currUtil.total);
+          const barGrad = pct >= 85 ? 'from-rose-600 to-amber-500' : (pct >= 65 ? 'from-purple-800 to-fuchsia-600' : 'from-indigo-700 to-purple-500');
+          return `
+            <div class="grid grid-cols-12 items-center gap-1.5 text-[11px] cursor-pointer hover:bg-purple-50 rounded px-1 py-0.5 transition" onclick="currentDepotIndex=${idx}; openDepotView(${idx});">
+              <div class="col-span-4 font-bold text-slate-800 truncate">${d.name.replace(' New DC', '')}</div>
+              <div class="col-span-5 h-2 bg-purple-100 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r ${barGrad} rounded-full" style="width:${pct}%"></div>
+              </div>
+              <div class="col-span-3 text-right font-mono font-black text-purple-950">${d.currUtil.total}% <span class="text-[9.5px] text-slate-500">(${d.combUtil.total}%)</span></div>
+            </div>`;
+        }).join('');
+      } else {
+        utilBody.innerHTML = [
+          { lbl: 'Current Utilization', ref: cu.ref, dry: cu.dry, tot: cu.total, grad: 'from-purple-800 to-fuchsia-600' },
+          { lbl: 'SIT Utilization', ref: su.ref, dry: su.dry, tot: su.total, grad: 'from-indigo-700 to-sky-500' },
+          { lbl: 'Combined (Curr + SIT)', ref: co.ref, dry: co.dry, tot: co.total, grad: 'from-fuchsia-700 to-rose-500' }
+        ].map(row => `
+          <div class="bg-purple-50/60 border border-purple-200 rounded-md px-2 py-1">
+            <div class="flex items-center justify-between text-[11px] font-bold">
+              <span class="text-purple-950">${row.lbl}</span>
+              <span class="font-mono font-black text-purple-900">${row.tot}% <span class="text-[9.5px] text-slate-600 font-bold">(REF ${row.ref}% | DRY ${row.dry}%)</span></span>
+            </div>
+            <div class="w-full h-2 bg-purple-200 rounded-full overflow-hidden mt-0.5">
+              <div class="h-full bg-gradient-to-r ${row.grad} rounded-full" style="width:${Math.min(100, row.tot)}%"></div>
+            </div>
+          </div>`).join('');
+      }
+
+      // 4 Manager-Grade Operational Insights
+      const sortedCh = [...(data.channels || [])].sort((a, b) => b.salesLakhs - a.salesLakhs);
+      const sortedAsm = [...(data.asms || [])].sort((a, b) => b.salesLakhs - a.salesLakhs);
+      const topAsm = sortedAsm[0] ? `${sortedAsm[0].name} (${fmtCr(sortedAsm[0].salesLakhs)})` : 'N/A';
+      const topChShare = data.salesAmountLakhs > 0 && sortedCh[0] ? ((sortedCh[0].salesLakhs / data.salesAmountLakhs) * 100).toFixed(1) : '0';
+      const cn = data.cancellation || { cases: 0, pcs: 0, valueLakhs: 0, kg: 0, invCount: 0, details: [] };
+      const topUtilDep = [...DEPOTS_DATA].sort((a, b) => b.currUtil.total - a.currUtil.total)[0];
+      const insight1 = isOverall
+        ? `Peak WH Load: <b>${topUtilDep.name.replace(' New DC','')}</b> at <b>${topUtilDep.currUtil.total}%</b> Curr (<b>${topUtilDep.combUtil.total}%</b> Comb)`
+        : `Facility Load: <b>${cu.total}%</b> Current (REF <b>${cu.ref}%</b> | DRY <b>${cu.dry}%</b>) • <b>${co.total}%</b> Comb`;
+      const insight2 = `Top Channel: <b>${topCh}</b> (<b>${topChShare}%</b> share) • Lead ASM: <b>${topAsm}</b>`;
+      const insight3 = pendCases > 0
+        ? `Dispatch Action: <b>${pendCases.toLocaleString()}</b> pending cases out of <b>${billedTot.toLocaleString()}</b> billed`
+        : `Dispatch Status: <b>100%</b> cleared (<b>${data.dispatchCases.toLocaleString()}</b> cases dispatched)`;
+      const insight4 = (cn.pcs || 0) > 0
+        ? `Cancellations: <b>${cn.cases}</b> Cs / <b>${cn.pcs}</b> Pcs (<b>${fmtCr(cn.valueLakhs)}</b> across ${cn.invCount} Inv)`
+        : `Cancellations: <b>0</b> cancelled invoices in current dump`;
+      document.getElementById('col1-insights').innerHTML = [insight1, insight2, insight3, insight4]
+        .map(t => `<li class="flex items-start gap-1.5"><span class="text-purple-700 font-black">▸</span><span>${t}</span></li>`).join('');
+
+      // Column 2: Sales Details (All RD Channels + ASM Sales, DESCENDING)
+      document.getElementById('col2-title').innerText = isOverall ? '2. SALES DETAILS' : `2. SALES – ${shortName.toUpperCase()}`;
+      document.getElementById('col2-ach-badge').innerText = `${achPct}% Ach`;
+      document.getElementById('kpi-sales-amt').innerText = amtStr;
+      document.getElementById('kpi-sales-ach').innerText = `Target Ach: ${achPct}%`;
+      document.getElementById('kpi-billed-cases').innerText = `${billedTot.toLocaleString()} Cases`;
+      document.getElementById('kpi-top-channel').innerText = topCh;
+
+      const chMap = {};
+      (data.channels || []).forEach(c => { chMap[c.name] = c; });
+      const allChannelNames = isOverall
+        ? Array.from(new Set([...(data.channels || []).map(c => c.name), 'TT', 'MT', 'E Com', 'East Branch', 'West Branch', 'AFH', 'CSD', 'Staff Sales']))
+        : (data.channels || []).map(c => c.name);
+      const chRows = allChannelNames
+        .map(n => chMap[n] || { name: n, salesLakhs: 0, billed: 0 })
+        .sort((a, b) => b.salesLakhs - a.salesLakhs)
+        .slice(0, 8);
+
+      document.getElementById('col2-channel-table').innerHTML = chRows.map(c => {
+        const sh = data.salesAmountLakhs > 0 ? ((c.salesLakhs / data.salesAmountLakhs) * 100).toFixed(1) : '0.0';
+        const pillCls = RD_CHANNEL_COLORS[c.name] || 'bg-purple-700 text-white';
+        return `
+          <div class="grid grid-cols-12 py-0.5 px-2.5 items-center hover:bg-purple-50/70">
+            <div class="col-span-5 font-sans flex items-center gap-1.5 min-w-0">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${pillCls} truncate">${c.name}</span>
+            </div>
+            <div class="col-span-3 text-right font-black text-purple-950 text-[12.5px]">${fmtCr(c.salesLakhs)}</div>
+            <div class="col-span-2 text-right font-bold text-slate-700">${c.billed.toLocaleString()}</div>
+            <div class="col-span-2 text-right font-black text-emerald-700">${sh}%</div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('col2-asm-table').innerHTML = sortedAsm.slice(0, 7).map(a => {
+        const sh = data.salesAmountLakhs > 0 ? ((a.salesLakhs / data.salesAmountLakhs) * 100).toFixed(1) : '0.0';
+        return `
+          <div class="grid grid-cols-12 py-0.5 px-2.5 items-center hover:bg-purple-50/70">
+            <div class="col-span-5 font-sans font-bold text-slate-800 truncate" title="${a.name}">${a.name}</div>
+            <div class="col-span-3 text-right font-black text-purple-950 text-[12.5px]">${fmtCr(a.salesLakhs)}</div>
+            <div class="col-span-2 text-right font-bold text-slate-700">${a.billed.toLocaleString()}</div>
+            <div class="col-span-2 text-right font-black text-purple-700">${sh}%</div>
+          </div>`;
+      }).join('');
+
+      // Column 3: Dispatch, Prev 3 Days Pending & Cancellation Details (DESCENDING)
+      document.getElementById('col3-title').innerText = isOverall ? '3. DISPATCH & CANCELLATIONS' : `3. DISPATCH – ${shortName.toUpperCase()}`;
+      document.getElementById('col3-fill-badge').innerText = `${data.fulfillmentRate}% Disp`;
+      document.getElementById('kpi-disp-cases').innerText = `${data.dispatchCases.toLocaleString()} Cases`;
+      document.getElementById('kpi-disp-sub').innerText = `of ${billedTot.toLocaleString()} (${data.fulfillmentRate}%)`;
+      document.getElementById('kpi-pend-cases').innerText = `${pendCases.toLocaleString()} Pending`;
+      document.getElementById('kpi-pend-sub').innerText = `Outbound: ${data.dispatchTons.toLocaleString()} T`;
+
+      document.getElementById('col3-asm-hdr').innerText = isOverall ? 'ASM-wise Dispatch (Top ASMs)' : `ASM-wise Dispatch (${shortName})`;
+      const sortedAsmDisp = [...(data.asms || [])].sort((a, b) => b.billed - a.billed).slice(0, 6);
+      document.getElementById('col3-asm-disp-table').innerHTML = sortedAsmDisp.map(a => `
+        <div class="grid grid-cols-12 py-0.5 px-2.5 items-center hover:bg-purple-50/70">
+          <div class="col-span-5 font-sans font-bold text-slate-800 truncate" title="${a.name}">${a.name}</div>
+          <div class="col-span-3 text-right font-bold text-slate-700">${a.billed.toLocaleString()}</div>
+          <div class="col-span-2 text-right font-black text-purple-950">${a.disp.toLocaleString()}</div>
+          <div class="col-span-2 text-right font-black ${a.pend > 0 ? 'text-rose-600' : 'text-emerald-700'}">${a.pend.toLocaleString()}</div>
+        </div>`).join('');
+
+      const dates = data.prev3Dates || [];
+      document.getElementById('col3-3day-hdr').innerText = isOverall ? 'Depot-wise Prev 3 Days (Billed / Pend)' : `ASM Prev 3 Days (${shortName})`;
+      document.getElementById('col3-3day-header').innerHTML = `
+        <div class="col-span-3">${isOverall ? 'Depot' : 'ASM'}</div>
+        <div class="col-span-3 text-right">${fmtShortDate(dates[0] || 'D-1')}</div>
+        <div class="col-span-3 text-right">${fmtShortDate(dates[1] || 'D-2')}</div>
+        <div class="col-span-3 text-right">${fmtShortDate(dates[2] || 'D-3')}</div>`;
+      const sortedMatrix = [...(data.dateMatrix || [])].sort((a, b) => ((b.vals && b.vals[0]) ? b.vals[0].billed : 0) - ((a.vals && a.vals[0]) ? a.vals[0].billed : 0));
+      document.getElementById('col3-3day-table').innerHTML = sortedMatrix.slice(0, 7).map(r => {
+        const cells = (r.vals || []).slice(0, 3).map(v => {
+          const pTag = v.pend > 0 ? `<span class="text-[10px] text-rose-600 font-black ml-0.5">(${v.pend}P)</span>` : '';
+          return `<div class="col-span-3 text-right font-black text-slate-900">${v.billed.toLocaleString()}${pTag}</div>`;
+        }).join('');
+        return `<div class="grid grid-cols-12 py-0.5 px-2.5 items-center hover:bg-purple-50/70"><div class="col-span-3 font-sans font-bold text-slate-800 truncate">${r.name}</div>${cells}</div>`;
+      }).join('');
+
+      document.getElementById('col3-canc-title').innerText = isOverall ? 'Cancellation (Depot & RD Wise)' : `Cancellation (RD Wise – ${shortName})`;
+      document.getElementById('col3-canc-invs').innerText = `${cn.invCount || 0} Inv`;
+      document.getElementById('col3-canc-cases').innerText = `${(cn.cases || 0).toLocaleString()} Cs / ${(cn.pcs || 0).toLocaleString()} Pcs`;
+      document.getElementById('col3-canc-val').innerText = fmtCr(cn.valueLakhs || 0);
+      document.getElementById('col3-canc-kg').innerText = `${(cn.kg || 0).toLocaleString()} KG`;
+
+      const cancDetails = [...(cn.details || [])].sort((a, b) => b.valueLakhs - a.valueLakhs).slice(0, 3);
+      document.getElementById('col3-canc-list').innerHTML = cancDetails.length
+        ? cancDetails.map(d => `
+          <div class="grid grid-cols-12 py-0.5 px-2.5 items-center bg-white">
+            <div class="col-span-6 font-sans font-bold text-slate-800 truncate" title="${d.depot} - ${d.rd}">${isOverall ? `<span class="text-purple-800">${d.depot}</span> • ` : ''}${d.rd}</div>
+            <div class="col-span-3 text-right font-bold text-slate-700">${d.cases}Cs / ${d.pcs}P</div>
+            <div class="col-span-3 text-right font-black text-rose-700">${fmtCr(d.valueLakhs)}</div>
+          </div>`).join('')
+        : `<div class="py-1 px-2.5 text-center text-emerald-700 font-sans font-bold">No Cancelled Invoices Recorded</div>`;
+
+      // Corporate Footer
+      document.getElementById('ft-scope-badge').innerText = isOverall ? 'South Region Overall' : `${shortName} (${data.code})`;
+      document.getElementById('ft-insight-text').innerText = `Sales ${amtStr} • Dispatch ${data.fulfillmentRate}% (${pendCases} Pending) • Combined Util ${co.total}%`;
+
+      updateStageButtons();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // SLIDESHOW TIMER & CONTROLS
+    // =========================================================================
+    function startSlideshowTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      const total = currentStage === 'network' ? 3000 : stepDuration;
+      remainingTime = total;
+      const lbl = document.getElementById('timer-stage-label');
+      if (lbl) lbl.innerText = currentStage === 'network' ? 'Zoom' : 'Next';
+
+      timerInterval = setInterval(() => {
+        if (!isPlaying || isTransitioning) return;
+        remainingTime -= 100;
+        const pct = Math.max(0, remainingTime / total);
+        const circle = document.getElementById('timer-circle');
+        if (circle) circle.style.strokeDashoffset = 37.7 * (1 - pct);
+        const sec = Math.ceil(remainingTime / 1000);
+        document.getElementById('timer-seconds').innerText = sec;
+        const ncd = document.getElementById('network-countdown');
+        if (ncd && currentStage === 'network') ncd.innerText = sec;
+
+        if (remainingTime <= 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          if (currentStage === 'overview') {
+            currentDepotIndex = 0;
+            returnToNetwork(false);
+          } else if (currentStage === 'network') {
+            openDepotView(currentDepotIndex);
+          } else {
+            returnToNetwork(true);
+          }
+        }
+      }, 100);
+    }
+
+    function navigateStep(direction) {
+      if (isTransitioning) return;
+      if (currentStage === 'overview') {
+        currentDepotIndex = direction === 1 ? 0 : 6;
+        openDepotView(currentDepotIndex);
+      } else {
+        currentDepotIndex = (currentDepotIndex + direction + DEPOTS_DATA.length) % DEPOTS_DATA.length;
+        if (currentStage === 'depot') renderCurrentDashboard();
+        else updateActiveNodeHighlight();
+        startSlideshowTimer();
+      }
+    }
+
+    function togglePlayPause() {
+      isPlaying = !isPlaying;
+      const btn = document.getElementById('btn-toggle-play');
+      const icon = document.getElementById('play-icon');
+      const text = document.getElementById('play-text');
+      if (isPlaying) {
+        if (icon) icon.setAttribute('data-lucide', 'pause');
+        if (text) text.innerText = 'Pause';
+        if (btn) btn.className = 'px-2 py-0.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-bold flex items-center gap-1 shadow-sm';
+      } else {
+        if (icon) icon.setAttribute('data-lucide', 'play');
+        if (text) text.innerText = 'Resume';
+        if (btn) btn.className = 'px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-bold flex items-center gap-1 shadow-sm';
+      }
+      lucide.createIcons();
+    }
+
+    function changeSpeed(val) {
+      stepDuration = parseInt(val, 10);
+      startSlideshowTimer();
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else if (document.exitFullscreen) document.exitFullscreen();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') { e.preventDefault(); togglePlayPause(); }
+      else if (e.code === 'ArrowRight') navigateStep(1);
+      else if (e.code === 'ArrowLeft') navigateStep(-1);
+      else if (e.key === '0' || e.key.toLowerCase() === 'o') jumpToOverview();
+      else if (e.key.toLowerCase() === 'm') returnToNetwork(false);
+      else if (e.key >= '1' && e.key <= '7') { currentDepotIndex = parseInt(e.key, 10) - 1; openDepotView(currentDepotIndex); }
+    });
+  </script>
+</body>
+</html>
