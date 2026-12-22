@@ -4975,7 +4975,7 @@
               <circle cx="55" cy="55" r="42" fill="none" stroke="#ede9fe" stroke-width="18" />
               <circle cx="55" cy="55" r="42" fill="none" stroke="#5b21b6" stroke-width="18"
                 stroke-dasharray="${currLen.toFixed(1)} ${circPie}" stroke-dashoffset="0" />
-              <circle cx="55" cy="55" r="42" fill="none" stroke="#a855f7" stroke-width="18"
+              <circle cx="55" cy="55" r="42" fill="none" stroke="#0d9488" stroke-width="18"
                 stroke-dasharray="${sitLen.toFixed(1)} ${circPie}" stroke-dashoffset="${(-currLen).toFixed(1)}" />
             </svg>
             <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
@@ -4988,9 +4988,9 @@
               <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-purple-800"></span>Curr</span>
               <b class="text-purple-950 font-black">${cu.total}%</b>
             </div>
-            <div class="flex items-center justify-between bg-fuchsia-50 px-2 py-1.5 rounded border border-fuchsia-200">
-              <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-purple-500"></span>SIT</span>
-              <b class="text-purple-900 font-black">${su.total}%</b>
+            <div class="flex items-center justify-between bg-teal-50 px-2 py-1.5 rounded border border-teal-200">
+              <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-teal-600"></span>SIT</span>
+              <b class="text-teal-900 font-black">${su.total}%</b>
             </div>
             <div class="flex items-center justify-between bg-indigo-50 px-2 py-1.5 rounded border border-indigo-200">
               <span class="font-sans font-bold text-indigo-900">REF</span>
@@ -5121,8 +5121,8 @@
       document.getElementById('col3-asm-disp-table').innerHTML = sortedChDisp.map(c => {
         const pillCls = RD_CHANNEL_COLORS[c.name] || 'bg-purple-700 text-white';
         return `
-        <div class="grid grid-cols-12 py-0.5 px-2.5 items-center hover:bg-purple-50/70">
-          <div class="col-span-5 font-sans flex items-center min-w-0"><span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${pillCls} truncate">${c.name}</span></div>
+        <div class="grid grid-cols-12 py-1 px-2.5 items-center hover:bg-purple-50/70 text-[13.5px]">
+          <div class="col-span-5 font-sans flex items-center min-w-0"><span class="px-2.5 py-0.5 rounded text-xs font-extrabold ${pillCls} truncate">${c.name}</span></div>
           <div class="col-span-3 text-right font-bold text-slate-700">${c.billed.toLocaleString()}</div>
           <div class="col-span-2 text-right font-black text-purple-950">${c.disp.toLocaleString()}</div>
           <div class="col-span-2 text-right font-black ${c.pend > 0 ? 'text-rose-600' : 'text-emerald-700'}">${c.pend.toLocaleString()}</div>
