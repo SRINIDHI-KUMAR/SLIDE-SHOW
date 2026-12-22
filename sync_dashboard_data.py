@@ -214,6 +214,10 @@ def main():
                 asm_col = hdr_idx.get("sales territory", 21)
                 bsm_col = hdr_idx.get("bsm", 20)
                 ewb_col = hdr_idx.get("ewb no.", 22)
+                ewb_dt_col = hdr_idx.get("ewb date", 23)
+                status_col = hdr_idx.get("dispatch status", 24)
+                canc_b_col = hdr_idx.get("canc bill no", 12)
+                canc_d_col = hdr_idx.get("canc. doc no.", 13)
 
                 ch = str(vals[ch_col] or "").strip() if ch_col < len(vals) else ""
                 if not ch or ch in ("0x2a", "#N/A"): ch = rd_info.get("channel", "Other")
@@ -230,42 +234,52 @@ def main():
                 else:
                     grp_key = None
 
+                # Status priority: 1) Cancelled -> 2) Dispatched (valid EWB No + Date) -> 3) Pending
+                disp_status = str(vals[status_col] or "").strip().lower() if status_col < len(vals) else ""
+                canc_b = str(vals[canc_b_col] or "").strip() if canc_b_col < len(vals) and vals[canc_b_col] is not None else ""
+                canc_d = str(vals[canc_d_col] or "").strip() if canc_d_col < len(vals) and vals[canc_d_col] is not None else ""
+                is_canc = disp_status in ("canceled", "cancelled") or bool(canc_b and canc_b not in ("0", "None", "#N/A", "0x2a")) or bool(canc_d and canc_d not in ("0", "None", "#N/A", "0x2a"))
+
                 ewb_no = vals[ewb_col] if ewb_col < len(vals) else None
-                is_disp = ewb_no is not None and str(ewb_no).strip() not in ("", "#N/A", "None", "0x2a")
+                ewb_dt = vals[ewb_dt_col] if ewb_dt_col < len(vals) else None
+                has_ewb = ewb_no is not None and str(ewb_no).strip() not in ("", "0", "#N/A", "None", "0x2a")
+                has_ewb_dt = ewb_dt is not None and str(ewb_dt).strip() not in ("", "0", "#N/A", "None", "0x2a")
+                is_disp = (not is_canc) and (disp_status == "dispatched" or (has_ewb and has_ewb_dt))
 
                 for sc in (dc, "SOUTH"):
                     a = agg[sc]
-                    a["salesVal"] += val
-                    a["billedCases"] += cases
-                    if is_disp: a["dispCases"] += cases
-                    else: a["pendCases"] += cases
+                    if not is_canc:
+                        a["salesVal"] += val
+                        a["billedCases"] += cases
+                        if is_disp: a["dispCases"] += cases
+                        else: a["pendCases"] += cases
 
-                    for bucket, key in [(a["channels"], ch), (a["bsms"], bsm), (a["asms"], asm), (a["dates"], pdate)]:
-                        if key not in bucket:
-                            bucket[key] = {"val": 0.0, "billed": 0.0, "disp": 0.0, "pend": 0.0}
-                        bucket[key]["val"] += val
-                        bucket[key]["billed"] += cases
-                        if is_disp: bucket[key]["disp"] += cases
-                        else: bucket[key]["pend"] += cases
+                        for bucket, key in [(a["channels"], ch), (a["bsms"], bsm), (a["asms"], asm), (a["dates"], pdate)]:
+                            if key not in bucket:
+                                bucket[key] = {"val": 0.0, "billed": 0.0, "disp": 0.0, "pend": 0.0}
+                            bucket[key]["val"] += val
+                            bucket[key]["billed"] += cases
+                            if is_disp: bucket[key]["disp"] += cases
+                            else: bucket[key]["pend"] += cases
 
-                    if grp_key and asm not in ("", "Unassigned", "Other", "Staff Sale"):
-                        gb = a["bsmGroups"][grp_key]
-                        if asm not in gb:
-                            gb[asm] = {"val": 0.0, "billed": 0.0}
-                        gb[asm]["val"] += val
-                        gb[asm]["billed"] += cases
+                        if grp_key and asm not in ("", "Unassigned", "Other", "Staff Sale"):
+                            gb = a["bsmGroups"][grp_key]
+                            if asm not in gb:
+                                gb[asm] = {"val": 0.0, "billed": 0.0}
+                            gb[asm]["val"] += val
+                            gb[asm]["billed"] += cases
 
-                    # Track (depot, date) for Overall matrix and (asm, date) for Depot matrix
-                    if sc == "SOUTH":
-                        a["depotDates"].setdefault(dc, {})
-                        a["depotDates"][dc].setdefault(pdate, {"billed": 0.0, "pend": 0.0})
-                        a["depotDates"][dc][pdate]["billed"] += cases
-                        if not is_disp: a["depotDates"][dc][pdate]["pend"] += cases
-                    else:
-                        a["asmDates"].setdefault(asm, {})
-                        a["asmDates"][asm].setdefault(pdate, {"billed": 0.0, "pend": 0.0})
-                        a["asmDates"][asm][pdate]["billed"] += cases
-                        if not is_disp: a["asmDates"][asm][pdate]["pend"] += cases
+                        # Track (depot, date) for Overall matrix and (asm, date) for Depot matrix
+                        if sc == "SOUTH":
+                            a["depotDates"].setdefault(dc, {})
+                            a["depotDates"][dc].setdefault(pdate, {"billed": 0.0, "pend": 0.0})
+                            a["depotDates"][dc][pdate]["billed"] += cases
+                            if not is_disp: a["depotDates"][dc][pdate]["pend"] += cases
+                        else:
+                            a["asmDates"].setdefault(asm, {})
+                            a["asmDates"][asm].setdefault(pdate, {"billed": 0.0, "pend": 0.0})
+                            a["asmDates"][asm][pdate]["billed"] += cases
+                            if not is_disp: a["asmDates"][asm][pdate]["pend"] += cases
 
         canc_by_dc = {c: {"cases": 0.0, "pcs": 0.0, "val": 0.0, "kg": 0.0, "invs": set(), "items": {}} for c in list(SOUTH_7_CODES) + ["SOUTH"]}
         mm_pcs_per_case = {}

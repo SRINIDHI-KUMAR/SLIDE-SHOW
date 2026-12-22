@@ -719,22 +719,80 @@ class MondelezLivePipeline:
                     ws_sbf.Range(f"T{insert_start}:T{end_r}").Formula = f"=XLOOKUP(I{insert_start},'Material Master'!A:A,'Material Master'!H:H)"
                     ws_sbf.Range(f"U{insert_start}:U{end_r}").Formula = f"=VLOOKUP(G{insert_start},'RD Master'!A:M,13,0)"
                     ws_sbf.Range(f"V{insert_start}:V{end_r}").Formula = f"=VLOOKUP(G{insert_start},'RD Master'!A:E,5,0)"
-                    ws_sbf.Range(f"W{insert_start}:W{end_r}").Formula = f"=XLOOKUP($E{insert_start},'EWB Dump'!$D:$D,'EWB Dump'!$L:$L)"
-                    ws_sbf.Range(f"X{insert_start}:X{end_r}").Formula = f"=XLOOKUP($E{insert_start},'EWB Dump'!$D:$D,'EWB Dump'!$M:$M)"
-                    ws_sbf.Range(f"Y{insert_start}:Y{end_r}").Formula = f'=IFERROR(IF(AND(M{insert_start}<>"",ISNUMBER(--M{insert_start})),"Canceled",IF(OR(W{insert_start}="",W{insert_start}=0),"Pending","Dispatched")),"Pending")'
+                    ws_sbf.Range(f"W{insert_start}:W{end_r}").Formula = f"=XLOOKUP($E{insert_start},'EWB History'!$D:$D,'EWB History'!$L:$L)"
+                    ws_sbf.Range(f"X{insert_start}:X{end_r}").Formula = f"=XLOOKUP($E{insert_start},'EWB History'!$D:$D,'EWB History'!$M:$M)"
+                    ws_sbf.Range(f"Y{insert_start}:Y{end_r}").Formula = f'=IFERROR(IF(OR(AND(M{insert_start}<>"",ISNUMBER(--M{insert_start})),AND(N{insert_start}<>"",ISNUMBER(--N{insert_start}))),"Canceled",IF(OR(W{insert_start}="",W{insert_start}=0,X{insert_start}="",X{insert_start}=0),"Pending","Dispatched")),"Pending")'
 
                 self.results["sales_inserted"] = len(sbf_ins)
                 self.results["sales_updated"] = sbf_upd
                 self.log(f"Sales Base File upsert: {len(sbf_ins)} inserted, {sbf_upd} updated (dates={sorted(dump_dates)}, P:Y formulas preserved).", "SUCCESS")
 
-            # 3. EWB Dump (Cols A:AA)
+            # 3. EWB Dump (Cols A:AA) + EWB History Upsert + Historical Pending Reconciliation
             if eway_rows:
                 ws_ewb = wb.Worksheets("EWB Dump")
                 ewb_last = ws_ewb.Cells(ws_ewb.Rows.Count, 2).End(-4162).Row
+                ewb_hdr = ws_ewb.Range("A1:AA1").Value
+
+                # Create 'EWB History' if missing and seed from existing EWB Dump first
+                sheet_names = [s.Name for s in wb.Worksheets]
+                if "EWB History" not in sheet_names:
+                    ws_hist = wb.Worksheets.Add(After=ws_ewb)
+                    ws_hist.Name = "EWB History"
+                    ws_hist.Range("A1:AA1").Value = ewb_hdr
+                    if ewb_last > 1:
+                        seed_vals = ws_ewb.Range(f"A2:AA{ewb_last}").Value
+                        if seed_vals:
+                            ws_hist.Range(ws_hist.Cells(2, 1), ws_hist.Cells(1 + len(seed_vals), 27)).Value = seed_vals
+                    self.log("Created 'EWB History' sheet and seeded from existing EWB Dump.", "INFO")
+                else:
+                    ws_hist = wb.Worksheets("EWB History")
+
+                # Replace temporary EWB Dump with latest extraction
                 if ewb_last > 1:
                     ws_ewb.Range(f"A2:AA{ewb_last}").ClearContents()
                 ws_ewb.Range(ws_ewb.Cells(2, 1), ws_ewb.Cells(1 + len(eway_rows), 27)).Value = eway_rows
-                self.log(f"Replaced EWB Dump with {len(eway_rows)} records.", "SUCCESS")
+
+                # Deduplicate incoming EWB rows by Invoice document No. (Col D / idx 3)
+                ewb_dedup = {}
+                for er in eway_rows:
+                    inv_k = _norm_code(er[3])
+                    if inv_k:
+                        ewb_dedup[inv_k] = er
+
+                # Upsert into EWB History (update existing invoice EWB, append new invoice EWBs)
+                hist_last = ws_hist.Cells(ws_hist.Rows.Count, 4).End(-4162).Row
+                hist_idx = {}
+                if hist_last >= 2:
+                    hist_vals = ws_hist.Range(f"D2:D{hist_last}").Value or ()
+                    for offset, hv in enumerate(hist_vals):
+                        inv_k = _norm_code(hv[0] if isinstance(hv, (tuple, list)) else hv)
+                        if inv_k and inv_k not in hist_idx:
+                            hist_idx[inv_k] = 2 + offset
+
+                hist_upd, hist_ins = 0, []
+                for inv_k, er in ewb_dedup.items():
+                    if inv_k in hist_idx:
+                        rn = hist_idx[inv_k]
+                        ws_hist.Range(ws_hist.Cells(rn, 1), ws_hist.Cells(rn, 27)).Value = [er]
+                        hist_upd += 1
+                    else:
+                        hist_ins.append(er)
+
+                if hist_ins:
+                    h_start = max(2, hist_last + 1)
+                    ws_hist.Range(ws_hist.Cells(h_start, 1), ws_hist.Cells(h_start + len(hist_ins) - 1, 27)).Value = hist_ins
+
+                # Reconcile ALL rows in Sales Base File against EWB History + priority status formula
+                ws_sbf = wb.Worksheets("Sales Base File")
+                sbf_last_all = ws_sbf.Cells(ws_sbf.Rows.Count, 5).End(-4162).Row
+                if sbf_last_all >= 8:
+                    ws_sbf.Range(f"W8:W{sbf_last_all}").Formula = "=XLOOKUP($E8,'EWB History'!$D:$D,'EWB History'!$L:$L)"
+                    ws_sbf.Range(f"X8:X{sbf_last_all}").Formula = "=XLOOKUP($E8,'EWB History'!$D:$D,'EWB History'!$M:$M)"
+                    ws_sbf.Range(f"Y8:Y{sbf_last_all}").Formula = '=IFERROR(IF(OR(AND(M8<>"",ISNUMBER(--M8)),AND(N8<>"",ISNUMBER(--N8))),"Canceled",IF(OR(W8="",W8=0,X8="",X8=0),"Pending","Dispatched")),"Pending")'
+
+                self.results["ewb_history_inserted"] = len(hist_ins)
+                self.results["ewb_history_updated"] = hist_upd
+                self.log(f"Replaced EWB Dump ({len(eway_rows)}) | EWB History upsert: {len(hist_ins)} inserted, {hist_upd} updated | Reconciled Sales Base File W:Y.", "SUCCESS")
 
             # 4. Refresh Pivots & Warehouse Summary (Morning) or Calculate (Afternoon/Evening)
             if self.schedule == "morning" and (stock_rows or stock_path):
