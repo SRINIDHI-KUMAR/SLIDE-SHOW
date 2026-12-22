@@ -3842,11 +3842,13 @@
       document.getElementById('kpi-billed-cases').innerText = `${billedTot.toLocaleString()} Cases`;
       document.getElementById('kpi-top-channel').innerText = topCh;
 
+      const EXCLUDED_RD_CHANNELS = new Set(['East Branch', 'West Branch', 'Staff Sales', 'Staff Sale']);
+      const visibleChannels = (data.channels || []).filter(c => !EXCLUDED_RD_CHANNELS.has(c.name));
       const chMap = {};
-      (data.channels || []).forEach(c => { chMap[c.name] = c; });
+      visibleChannels.forEach(c => { chMap[c.name] = c; });
       const allChannelNames = isOverall
-        ? Array.from(new Set([...(data.channels || []).map(c => c.name), 'TT', 'MT', 'E Com', 'East Branch', 'West Branch', 'AFH', 'CSD', 'Staff Sales']))
-        : (data.channels || []).map(c => c.name);
+        ? Array.from(new Set([...visibleChannels.map(c => c.name), 'TT', 'MT', 'E Com', 'AFH', 'CSD']))
+        : visibleChannels.map(c => c.name);
       const chRows = allChannelNames
         .map(n => chMap[n] || { name: n, salesLakhs: 0, billed: 0 })
         .sort((a, b) => b.salesLakhs - a.salesLakhs)
@@ -3886,7 +3888,7 @@
       document.getElementById('kpi-pend-sub').innerText = `Outbound: ${data.dispatchTons.toLocaleString()} T`;
 
       document.getElementById('col3-asm-hdr').innerText = isOverall ? 'RD Channel-wise Dispatch' : `RD Channel-wise Dispatch (${shortName})`;
-      const sortedChDisp = [...(data.channels || [])].sort((a, b) => b.billed - a.billed).slice(0, 8);
+      const sortedChDisp = [...visibleChannels].sort((a, b) => b.billed - a.billed).slice(0, 8);
       document.getElementById('col3-asm-disp-table').innerHTML = sortedChDisp.map(c => {
         const pillCls = RD_CHANNEL_COLORS[c.name] || 'bg-purple-700 text-white';
         return `
