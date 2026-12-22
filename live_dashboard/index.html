@@ -4738,15 +4738,15 @@
       const drySitW = Math.max(0, Math.min(100 - dryCurrW, Number(su.dry) || 0));
 
       const insightCards = isOverall ? [
-        { lbl: 'Current Stock', val: `${cu.total}%`, sub: `${data.currTons.total.toLocaleString()} T • REF ${cu.ref}% | DRY ${cu.dry}%`, cls: 'from-purple-100/90 to-white border-purple-200 text-purple-950', dot: 'bg-purple-700' },
-        { lbl: 'SIT Incoming', val: `+${su.total}%`, sub: `${data.sitTons.total.toLocaleString()} T / ${data.sitCases.total.toLocaleString()} Cs`, cls: 'from-teal-100/80 to-white border-teal-200 text-teal-950', dot: 'bg-teal-600' },
-        { lbl: 'Peak Depot Load', val: `${peakDep.combUtil.total}%`, sub: `${peakDep.name.replace(' New DC','')} (REF ${peakDep.combUtil.ref}%)`, cls: 'from-rose-50 to-white border-rose-200 text-rose-900', dot: 'bg-rose-600' },
-        { lbl: 'Lowest Depot Load', val: `${lowDep.combUtil.total}%`, sub: `${lowDep.name.replace(' New DC','')} (DRY ${lowDep.combUtil.dry}%)`, cls: 'from-emerald-50 to-white border-emerald-200 text-emerald-900', dot: 'bg-emerald-600' }
+        { lbl: 'Current Stock', val: `${cu.total}%`, sub: `${data.currTons.total.toLocaleString()} T • REF ${cu.ref}% | DRY ${cu.dry}%`, cls: 'from-[#3b0764] via-[#5b21b6] to-[#7c3aed] border-purple-400/50 text-white shadow-md', dot: 'bg-purple-200' },
+        { lbl: 'SIT Incoming', val: `+${su.total}%`, sub: `${data.sitTons.total.toLocaleString()} T / ${data.sitCases.total.toLocaleString()} Cs`, cls: 'from-[#115e59] via-[#0d9488] to-[#14b8a6] border-teal-300/50 text-white shadow-md', dot: 'bg-teal-100' },
+        { lbl: 'Peak Depot Load', val: `${peakDep.combUtil.total}%`, sub: `${peakDep.name.replace(' New DC','')} (REF ${peakDep.combUtil.ref}%)`, cls: 'from-[#881337] via-[#be123c] to-[#e11d48] border-rose-300/50 text-white shadow-md', dot: 'bg-rose-200' },
+        { lbl: 'Lowest Depot Load', val: `${lowDep.combUtil.total}%`, sub: `${lowDep.name.replace(' New DC','')} (DRY ${lowDep.combUtil.dry}%)`, cls: 'from-[#065f46] via-[#047857] to-[#10b981] border-emerald-300/50 text-white shadow-md', dot: 'bg-emerald-200' }
       ] : [
-        { lbl: 'Current Stock', val: `${cu.total}%`, sub: `${data.currTons.total.toLocaleString()} T on hand`, cls: 'from-purple-100/90 to-white border-purple-200 text-purple-950', dot: 'bg-purple-700' },
-        { lbl: 'SIT Incoming', val: `+${su.total}%`, sub: `${data.sitTons.total.toLocaleString()} T / ${data.sitCases.total.toLocaleString()} Cs`, cls: 'from-teal-100/80 to-white border-teal-200 text-teal-950', dot: 'bg-teal-600' },
-        { lbl: 'REF Combined', val: `${co.ref}%`, sub: `${cu.ref}% Curr + ${su.ref}% SIT`, cls: co.ref >= 85 ? 'from-rose-50 to-white border-rose-200 text-rose-900' : 'from-indigo-50 to-white border-indigo-200 text-indigo-950', dot: co.ref >= 85 ? 'bg-rose-600' : 'bg-indigo-600' },
-        { lbl: 'DRY Combined', val: `${co.dry}%`, sub: `${cu.dry}% Curr + ${su.dry}% SIT`, cls: co.dry >= 85 ? 'from-amber-50 to-white border-amber-200 text-amber-900' : 'from-sky-50 to-white border-sky-200 text-sky-950', dot: co.dry >= 85 ? 'bg-amber-500' : 'bg-sky-600' }
+        { lbl: 'Current Stock', val: `${cu.total}%`, sub: `${data.currTons.total.toLocaleString()} T on hand`, cls: 'from-[#3b0764] via-[#5b21b6] to-[#7c3aed] border-purple-400/50 text-white shadow-md', dot: 'bg-purple-200' },
+        { lbl: 'SIT Incoming', val: `+${su.total}%`, sub: `${data.sitTons.total.toLocaleString()} T / ${data.sitCases.total.toLocaleString()} Cs`, cls: 'from-[#115e59] via-[#0d9488] to-[#14b8a6] border-teal-300/50 text-white shadow-md', dot: 'bg-teal-100' },
+        { lbl: 'REF Combined', val: `${co.ref}%`, sub: `${cu.ref}% Curr + ${su.ref}% SIT`, cls: co.ref >= 85 ? 'from-[#881337] via-[#be123c] to-[#e11d48] border-rose-300/50 text-white shadow-md' : 'from-[#1e1b4b] via-[#3730a3] to-[#4f46e5] border-indigo-300/50 text-white shadow-md', dot: co.ref >= 85 ? 'bg-rose-200' : 'bg-indigo-200' },
+        { lbl: 'DRY Combined', val: `${co.dry}%`, sub: `${cu.dry}% Curr + ${su.dry}% SIT`, cls: co.dry >= 85 ? 'from-[#78350f] via-[#b45309] to-[#f59e0b] border-amber-300/50 text-white shadow-md' : 'from-[#0c4a6e] via-[#0369a1] to-[#0ea5e9] border-sky-300/50 text-white shadow-md', dot: co.dry >= 85 ? 'bg-amber-200' : 'bg-sky-200' }
       ];
 
       document.getElementById('col1-pie-title').innerText = isOverall ? 'South WH Utilization & Insights' : `${shortName} WH Utilization & Insights`;
@@ -4754,17 +4754,49 @@
       document.getElementById('col1-pie-body').className = 'flex-1 min-h-0 p-2 flex flex-col justify-between gap-2 overflow-hidden';
       document.getElementById('col1-pie-body').innerHTML = `
         <div class="flex items-center gap-3 flex-shrink-0">
-          <div class="relative w-28 h-28 flex-shrink-0 flex items-center justify-center">
-            <svg viewBox="0 0 110 110" class="w-full h-full -rotate-90 drop-shadow-sm">
-              <circle cx="55" cy="55" r="42" fill="none" stroke="#ede9fe" stroke-width="16" />
-              <circle cx="55" cy="55" r="42" fill="none" stroke="#5b21b6" stroke-width="16" stroke-linecap="round"
-                stroke-dasharray="${currLen.toFixed(1)} ${circPie}" stroke-dashoffset="0" />
-              <circle cx="55" cy="55" r="42" fill="none" stroke="#0d9488" stroke-width="16"
-                stroke-dasharray="${sitLen.toFixed(1)} ${circPie}" stroke-dashoffset="${(-currLen).toFixed(1)}" />
+          <!-- True 3D Extruded Tilted Donut Chart -->
+          <div class="relative w-32 h-28 flex-shrink-0 flex items-center justify-center">
+            <svg viewBox="0 0 130 112" class="w-full h-full overflow-visible">
+              <defs>
+                <linearGradient id="pie3dCurrTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#8b5cf6" />
+                  <stop offset="55%" stop-color="#5b21b6" />
+                  <stop offset="100%" stop-color="#3b0764" />
+                </linearGradient>
+                <linearGradient id="pie3dSitTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#2dd4bf" />
+                  <stop offset="100%" stop-color="#0f766e" />
+                </linearGradient>
+                <linearGradient id="pie3dTrack" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#f1f5f9" />
+                  <stop offset="100%" stop-color="#cbd5e1" />
+                </linearGradient>
+              </defs>
+              <!-- Ground Ambient Shadow -->
+              <ellipse cx="65" cy="77" rx="49" ry="26" fill="rgba(30,27,75,0.22)" />
+              <!-- 3D Extruded Depth Layers (Bottom -> Top) -->
+              ${[12, 10, 8, 6, 4, 2].map(dy => `
+                <g transform="translate(65, ${52 + dy}) scale(1, 0.58) rotate(-90)">
+                  <circle cx="0" cy="0" r="42" fill="none" stroke="#94a3b8" stroke-width="18" />
+                  <circle cx="0" cy="0" r="42" fill="none" stroke="#2e1065" stroke-width="18"
+                    stroke-dasharray="${currLen.toFixed(1)} ${circPie}" stroke-dashoffset="0" />
+                  <circle cx="0" cy="0" r="42" fill="none" stroke="#115e59" stroke-width="18"
+                    stroke-dasharray="${sitLen.toFixed(1)} ${circPie}" stroke-dashoffset="${(-currLen).toFixed(1)}" />
+                </g>`).join('')}
+              <!-- Top Glossy Face -->
+              <g transform="translate(65, 52) scale(1, 0.58) rotate(-90)">
+                <circle cx="0" cy="0" r="42" fill="none" stroke="url(#pie3dTrack)" stroke-width="18" />
+                <circle cx="0" cy="0" r="42" fill="none" stroke="url(#pie3dCurrTop)" stroke-width="18"
+                  stroke-dasharray="${currLen.toFixed(1)} ${circPie}" stroke-dashoffset="0" />
+                <circle cx="0" cy="0" r="42" fill="none" stroke="url(#pie3dSitTop)" stroke-width="18"
+                  stroke-dasharray="${sitLen.toFixed(1)} ${circPie}" stroke-dashoffset="${(-currLen).toFixed(1)}" />
+                <circle cx="0" cy="0" r="32" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.5" />
+                <circle cx="0" cy="0" r="51" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" />
+              </g>
             </svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-              <span class="text-base font-black text-purple-950 font-mono leading-none">${co.total}%</span>
-              <span class="text-[8.5px] font-extrabold text-slate-500 uppercase tracking-wider mt-0.5">Combined</span>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none pb-2">
+              <span class="text-base font-black text-purple-950 font-mono leading-none drop-shadow-sm">${co.total}%</span>
+              <span class="text-[8px] font-extrabold text-slate-600 uppercase tracking-wider mt-0.5">Combined</span>
             </div>
           </div>
           <div class="flex-1 flex flex-col gap-1.5">
@@ -4906,12 +4938,12 @@
       const allHierMap = {};
       (data.bsmHierarchy || []).forEach(g => { allHierMap[g.group] = g; });
       const kpiOrder = [
-        { key: 'BSM-1', lbl: 'BSM-1 Total', cls: 'from-purple-100 to-white border-purple-300 text-purple-950' },
-        { key: 'BSM-2', lbl: 'BSM-2 Total', cls: 'from-indigo-100 to-white border-indigo-300 text-indigo-950' },
-        { key: 'MT', lbl: 'MT Total', cls: 'from-fuchsia-100 to-white border-fuchsia-300 text-fuchsia-950' },
-        { key: 'E Com', lbl: 'E Com Total', cls: 'from-violet-100 to-white border-violet-300 text-violet-950' },
-        { key: 'AFH', lbl: 'AFH Total', cls: 'from-sky-100 to-white border-sky-300 text-sky-950' },
-        { key: 'CSD', lbl: 'CSD Total', cls: 'from-emerald-100 to-white border-emerald-300 text-emerald-950' }
+        { key: 'BSM-1', lbl: 'BSM-1 Total', cls: 'from-[#3b0764] via-[#5b21b6] to-[#7c3aed] border-purple-400/50 text-white shadow-md' },
+        { key: 'BSM-2', lbl: 'BSM-2 Total', cls: 'from-[#1e1b4b] via-[#3730a3] to-[#4f46e5] border-indigo-300/50 text-white shadow-md' },
+        { key: 'MT', lbl: 'MT Total', cls: 'from-[#701a75] via-[#a21caf] to-[#d946ef] border-fuchsia-300/50 text-white shadow-md' },
+        { key: 'E Com', lbl: 'E Com Total', cls: 'from-[#4c1d95] via-[#6d28d9] to-[#8b5cf6] border-violet-300/50 text-white shadow-md' },
+        { key: 'AFH', lbl: 'AFH Total', cls: 'from-[#0c4a6e] via-[#0369a1] to-[#0ea5e9] border-sky-300/50 text-white shadow-md' },
+        { key: 'CSD', lbl: 'CSD Total', cls: 'from-[#064e3b] via-[#047857] to-[#10b981] border-emerald-300/50 text-white shadow-md' }
       ];
       const kpiContainer = document.getElementById('col2-bsm-kpis');
       const bigKpis = isOverall || bsmHier.reduce((s, g) => s + 1 + (g.asms ? g.asms.length : 0), 0) <= 13;
@@ -4919,15 +4951,15 @@
       kpiContainer.innerHTML = kpiOrder.map(k => {
         const g = allHierMap[k.key] || { salesLakhs: 0, billed: 0 };
         return bigKpis ? `
-          <div class="rounded-xl px-3 py-2 border bg-gradient-to-br ${k.cls} flex flex-col justify-center shadow-sm">
-            <div class="text-[11px] font-extrabold uppercase tracking-wide opacity-85 leading-tight">${k.lbl}</div>
-            <div class="text-lg font-black font-mono leading-tight my-0.5">${fmtCr(g.salesLakhs || 0)}</div>
-            <div class="text-xs font-mono font-bold opacity-80 leading-tight">${(g.billed || 0).toLocaleString()} Cases</div>
+          <div class="rounded-xl px-3 py-2 border bg-gradient-to-br ${k.cls} flex flex-col justify-center">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-white/85 leading-tight">${k.lbl}</div>
+            <div class="text-xl font-black font-mono leading-tight my-0.5 drop-shadow-sm">${fmtCr(g.salesLakhs || 0)}</div>
+            <div class="text-xs font-mono font-bold text-white/90 leading-tight">${(g.billed || 0).toLocaleString()} Cases</div>
           </div>` : `
-          <div class="rounded-lg px-2.5 py-1 border bg-gradient-to-br ${k.cls} flex flex-col justify-center shadow-sm">
-            <div class="text-[10px] font-extrabold uppercase tracking-tight opacity-85 leading-tight">${k.lbl}</div>
-            <div class="text-sm font-black font-mono leading-tight">${fmtCr(g.salesLakhs || 0)}</div>
-            <div class="text-[10px] font-mono font-bold opacity-80 leading-tight">${(g.billed || 0).toLocaleString()} Cases</div>
+          <div class="rounded-lg px-2.5 py-1 border bg-gradient-to-br ${k.cls} flex flex-col justify-center">
+            <div class="text-[10px] font-extrabold uppercase tracking-wide text-white/85 leading-tight">${k.lbl}</div>
+            <div class="text-sm font-black font-mono leading-tight drop-shadow-sm">${fmtCr(g.salesLakhs || 0)}</div>
+            <div class="text-[10px] font-mono font-bold text-white/90 leading-tight">${(g.billed || 0).toLocaleString()} Cases</div>
           </div>`;
       }).join('');
 
@@ -4956,7 +4988,7 @@
       }).join('');
 
       const dates = data.prev3Dates || [];
-      document.getElementById('col3-3day-hdr').innerText = isOverall ? 'Depot-wise Prev 3 Days (Billed / Pend)' : `RD Channel Prev 3 Days (${shortName})`;
+      document.getElementById('col3-3day-hdr').innerText = isOverall ? 'Depot-wise Prev 3 Days' : `RD Channel Prev 3 Days (${shortName})`;
       document.getElementById('col3-3day-header').innerHTML = `
         <div class="col-span-3">${isOverall ? 'Depot' : 'RD Channel'}</div>
         <div class="col-span-3 text-right">${fmtShortDate(dates[0] || 'D-1')}</div>
@@ -4965,10 +4997,7 @@
       const filteredMatrix = (data.dateMatrix || []).filter(r => isOverall || !EXCLUDED_RD_CHANNELS.has(r.name));
       const sortedMatrix = [...filteredMatrix].sort((a, b) => ((b.vals && b.vals[0]) ? b.vals[0].billed : 0) - ((a.vals && a.vals[0]) ? a.vals[0].billed : 0));
       document.getElementById('col3-3day-table').innerHTML = sortedMatrix.slice(0, 7).map(r => {
-        const cells = (r.vals || []).slice(0, 3).map(v => {
-          const pTag = v.pend > 0 ? `<span class="text-[10px] text-rose-600 font-black ml-0.5">(${v.pend}P)</span>` : '';
-          return `<div class="col-span-3 text-right font-black text-slate-900">${v.billed.toLocaleString()}${pTag}</div>`;
-        }).join('');
+        const cells = (r.vals || []).slice(0, 3).map(v => `<div class="col-span-3 text-right font-black text-slate-900">${v.billed.toLocaleString()}</div>`).join('');
         const labelHtml = isOverall
           ? `<div class="col-span-3 font-sans font-bold text-slate-800 truncate">${r.name}</div>`
           : `<div class="col-span-3 font-sans flex items-center min-w-0"><span class="px-2 py-0.5 rounded text-[10.5px] font-extrabold ${RD_CHANNEL_COLORS[r.name] || 'bg-purple-700 text-white'} truncate">${r.name}</span></div>`;
