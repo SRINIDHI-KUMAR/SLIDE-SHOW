@@ -29,6 +29,14 @@ def _fmt_date_cell(val):
         return f"{int(m.group(2)):02d}.{int(m.group(1)):02d}.{m.group(3)}"
     return s
 
+def _num(val):
+    if isinstance(val, (int, float)):
+        return float(val)
+    try:
+        return float(str(val).strip())
+    except Exception:
+        return 0.0
+
 def util_cls(pct):
     if pct >= 80:
         return "util-red"
@@ -55,12 +63,12 @@ def main():
                     continue
                 util_by_dc[code] = {
                     "type": str(vals[2] or "Racked"),
-                    "currTons": {"ref": round(float(vals[12] or 0), 1), "dry": round(float(vals[13] or 0), 1), "total": round(float(vals[14] or 0), 1)},
-                    "currCases": {"ref": int(round(float(vals[15] or 0))), "dry": int(round(float(vals[16] or 0))), "total": int(round(float(vals[17] or 0)))},
-                    "sitTons": {"ref": round(float(vals[18] or 0), 1), "dry": round(float(vals[19] or 0), 1), "total": round(float(vals[20] or 0), 1)},
-                    "currUtil": {"ref": int(round(float(vals[21] or 0) * 100)), "dry": int(round(float(vals[22] or 0) * 100)), "total": int(round(float(vals[23] or 0) * 100))},
-                    "sitUtil": {"ref": round(float(vals[24] or 0) * 100, 1), "dry": round(float(vals[25] or 0) * 100, 1), "total": round(float(vals[26] or 0) * 100, 1)},
-                    "combUtil": {"ref": round(float(vals[27] or 0) * 100, 1), "dry": round(float(vals[28] or 0) * 100, 1), "total": round(float(vals[29] or 0) * 100, 1)},
+                    "currTons": {"ref": round(_num(vals[12]), 1), "dry": round(_num(vals[13]), 1), "total": round(_num(vals[14]), 1)},
+                    "currCases": {"ref": int(round(_num(vals[15]))), "dry": int(round(_num(vals[16]))), "total": int(round(_num(vals[17])))},
+                    "sitTons": {"ref": round(_num(vals[18]), 1), "dry": round(_num(vals[19]), 1), "total": round(_num(vals[20]), 1)},
+                    "currUtil": {"ref": int(round(_num(vals[21]) * 100)), "dry": int(round(_num(vals[22]) * 100)), "total": int(round(_num(vals[23]) * 100))},
+                    "sitUtil": {"ref": round(_num(vals[24]) * 100, 1), "dry": round(_num(vals[25]) * 100, 1), "total": round(_num(vals[26]) * 100, 1)},
+                    "combUtil": {"ref": round(_num(vals[27]) * 100, 1), "dry": round(_num(vals[28]) * 100, 1), "total": round(_num(vals[29]) * 100, 1)},
                 }
 
         with wb_u.get_sheet("SIT") as s:
