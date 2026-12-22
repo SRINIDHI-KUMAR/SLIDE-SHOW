@@ -182,7 +182,7 @@ def main():
                 "salesVal": 0.0, "billedCases": 0.0, "dispCases": 0.0, "pendCases": 0.0,
                 "channels": {}, "bsms": {}, "asms": {}, "dates": {},
                 "bsmGroups": {"BSM-1": {}, "BSM-2": {}, "MT": {}, "E Com": {}, "AFH": {}, "CSD": {}},
-                "depotDates": {}, "asmDates": {}
+                "depotDates": {}, "asmDates": {}, "channelDates": {}
             }
 
         with wb.get_sheet("Sales Base File") as s:
@@ -280,6 +280,10 @@ def main():
                             a["asmDates"][asm].setdefault(pdate, {"billed": 0.0, "pend": 0.0})
                             a["asmDates"][asm][pdate]["billed"] += cases
                             if not is_disp: a["asmDates"][asm][pdate]["pend"] += cases
+                            a["channelDates"].setdefault(ch, {})
+                            a["channelDates"][ch].setdefault(pdate, {"billed": 0.0, "pend": 0.0})
+                            a["channelDates"][ch][pdate]["billed"] += cases
+                            if not is_disp: a["channelDates"][ch][pdate]["pend"] += cases
 
         canc_by_dc = {c: {"cases": 0.0, "pcs": 0.0, "val": 0.0, "kg": 0.0, "invs": set(), "items": {}} for c in list(SOUTH_7_CODES) + ["SOUTH"]}
         mm_pcs_per_case = {}
@@ -391,6 +395,23 @@ def main():
             rows.append({"name": asm_name, "vals": vals})
         return rows
 
+    def build_channel_date_matrix(dc, dates_list):
+        excluded = {"east branch", "west branch", "staff sales", "staff sale"}
+        ch_sorted = sorted(
+            [(k, v) for k, v in agg[dc]["channels"].items() if k.strip().lower() not in excluded],
+            key=lambda x: x[1]["billed"],
+            reverse=True
+        )[:6]
+        rows = []
+        for ch_name, _ in ch_sorted:
+            dmap = agg[dc]["channelDates"].get(ch_name, {})
+            vals = []
+            for dt in dates_list:
+                info = dmap.get(dt, {"billed": 0.0, "pend": 0.0})
+                vals.append({"billed": round(info["billed"]), "pend": round(info["pend"])})
+            rows.append({"name": ch_name, "vals": vals})
+        return rows
+
     util_table_js = []
     depots_js = []
     for meta in DEPOT_META:
@@ -484,7 +505,7 @@ def main():
             "bsmHierarchy": fmt_bsm_hierarchy(sc["bsmGroups"]),
             "asms": fmt_group(sc["asms"], 8),
             "prev3Dates": prev_3_dates,
-            "dateMatrix": build_asm_date_matrix(code, prev_3_dates),
+            "dateMatrix": build_channel_date_matrix(code, prev_3_dates),
         })
 
     # Overall
