@@ -479,14 +479,17 @@
             </div>
           </div>
 
-          <!-- BSM -> Sales Territory Pivot Table (2 Balanced Sub-Columns) -->
+          <!-- BSM -> Sales Territory Pivot Table (Compact, 2 Balanced Sub-Columns) -->
           <div class="flex-1 min-h-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white">
             <div class="bg-purple-900 text-white px-2.5 py-1 flex items-center justify-between flex-shrink-0">
               <span class="text-[11px] font-extrabold uppercase tracking-wide">BSM → Sales Territory (Value in Lacs)</span>
-              <span class="text-[10px] text-purple-200 font-mono">BSM • Territory • Value • Cases</span>
+              <span class="text-[10px] text-purple-200 font-mono">Territory • Value • Cases</span>
             </div>
             <div id="col2-bsm-table" class="flex-1 min-h-0 grid grid-cols-2 divide-x divide-purple-200 overflow-hidden bg-white"></div>
           </div>
+
+          <!-- 6 BSM Group Total KPI Cards (BSM-1, BSM-2, MT, E Com, AFH, CSD) -->
+          <div id="col2-bsm-kpis" class="grid grid-cols-3 gap-1.5 flex-shrink-0"></div>
         </div>
       </section>
 
@@ -553,10 +556,9 @@
               <span class="text-[11px] font-extrabold uppercase tracking-wide flex items-center gap-1"><i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-300"></i> <span id="col3-canc-title">Cancellation Details</span></span>
               <span class="text-[10.5px] font-mono font-bold" id="col3-canc-invs">0 Inv</span>
             </div>
-            <div class="grid grid-cols-3 divide-x divide-purple-200 py-1 text-center font-mono bg-rose-50/50 border-b border-purple-200">
-              <div><div class="text-[9.5px] font-sans font-bold text-slate-600">Cancelled Cases</div><div class="text-xs font-black text-purple-950" id="col3-canc-cases">0</div></div>
-              <div><div class="text-[9.5px] font-sans font-bold text-slate-600">Cancelled Value</div><div class="text-xs font-black text-rose-700" id="col3-canc-val">₹0.00 L</div></div>
-              <div><div class="text-[9.5px] font-sans font-bold text-slate-600">Cancelled KG</div><div class="text-xs font-black text-indigo-950" id="col3-canc-kg">0 KG</div></div>
+            <div class="grid grid-cols-2 divide-x divide-purple-200 py-1 text-center font-mono bg-rose-50/50 border-b border-purple-200">
+              <div><div class="text-[9.5px] font-sans font-bold text-slate-600">Cancelled Value</div><div class="text-sm font-black text-rose-700" id="col3-canc-val">₹0.00 L</div></div>
+              <div><div class="text-[9.5px] font-sans font-bold text-slate-600">Cancelled KG</div><div class="text-sm font-black text-indigo-950" id="col3-canc-kg">0 KG</div></div>
             </div>
             <div id="col3-canc-list" class="divide-y divide-purple-100 text-[10.5px] font-mono"></div>
           </div>
@@ -5033,6 +5035,27 @@
           <div class="flex-1 min-h-0 flex flex-col justify-around overflow-hidden">${renderPivotCol(rightGroups)}</div>
         </div>`;
 
+      // 6 BSM Group Total KPI Cards
+      const allHierMap = {};
+      (data.bsmHierarchy || []).forEach(g => { allHierMap[g.group] = g; });
+      const kpiOrder = [
+        { key: 'BSM-1', lbl: 'BSM-1 Total', cls: 'from-purple-100 to-white border-purple-300 text-purple-950' },
+        { key: 'BSM-2', lbl: 'BSM-2 Total', cls: 'from-indigo-100 to-white border-indigo-300 text-indigo-950' },
+        { key: 'MT', lbl: 'MT Total', cls: 'from-fuchsia-100 to-white border-fuchsia-300 text-fuchsia-950' },
+        { key: 'E Com', lbl: 'E Com Total', cls: 'from-violet-100 to-white border-violet-300 text-violet-950' },
+        { key: 'AFH', lbl: 'AFH Total', cls: 'from-sky-100 to-white border-sky-300 text-sky-950' },
+        { key: 'CSD', lbl: 'CSD Total', cls: 'from-emerald-100 to-white border-emerald-300 text-emerald-950' }
+      ];
+      document.getElementById('col2-bsm-kpis').innerHTML = kpiOrder.map(k => {
+        const g = allHierMap[k.key] || { salesLakhs: 0, billed: 0 };
+        return `
+          <div class="rounded-lg px-2 py-1 border bg-gradient-to-br ${k.cls}">
+            <div class="text-[9.5px] font-extrabold uppercase tracking-tight opacity-85">${k.lbl}</div>
+            <div class="text-sm font-black font-mono leading-tight">${fmtCr(g.salesLakhs || 0)}</div>
+            <div class="text-[10px] font-mono font-bold opacity-75">${(g.billed || 0).toLocaleString()} Cs</div>
+          </div>`;
+      }).join('');
+
       const EXCLUDED_RD_CHANNELS = new Set(['East Branch', 'West Branch', 'Staff Sales', 'Staff Sale']);
       const visibleChannels = (data.channels || []).filter(c => !EXCLUDED_RD_CHANNELS.has(c.name));
 
@@ -5075,7 +5098,6 @@
 
       document.getElementById('col3-canc-title').innerText = isOverall ? 'Cancellation (Depot & RD Wise)' : `Cancellation (RD Wise – ${shortName})`;
       document.getElementById('col3-canc-invs').innerText = `${cn.invCount || 0} Inv`;
-      document.getElementById('col3-canc-cases').innerText = `${(cn.cases || 0).toLocaleString()} Cases`;
       document.getElementById('col3-canc-val').innerText = fmtCr(cn.valueLakhs || 0);
       document.getElementById('col3-canc-kg').innerText = `${(cn.kg || 0).toLocaleString()} KG`;
 
@@ -5083,8 +5105,7 @@
       document.getElementById('col3-canc-list').innerHTML = cancDetails.length
         ? cancDetails.map(d => `
           <div class="grid grid-cols-12 py-0.5 px-2.5 items-center bg-white">
-            <div class="col-span-6 font-sans font-bold text-slate-800 truncate" title="${d.depot} - ${d.rd}">${isOverall ? `<span class="text-purple-800">${d.depot}</span> • ` : ''}${d.rd}</div>
-            <div class="col-span-3 text-right font-bold text-slate-700">${(d.cases || 0).toLocaleString()} Cs</div>
+            <div class="col-span-9 font-sans font-bold text-slate-800 truncate" title="${d.depot} - ${d.rd}">${isOverall ? `<span class="text-purple-800">${d.depot}</span> • ` : ''}${d.rd}</div>
             <div class="col-span-3 text-right font-black text-rose-700">${fmtCr(d.valueLakhs)}</div>
           </div>`).join('')
         : `<div class="py-1 px-2.5 text-center text-emerald-700 font-sans font-bold">No Cancelled Invoices Recorded</div>`;
