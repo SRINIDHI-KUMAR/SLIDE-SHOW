@@ -157,14 +157,29 @@ class MondelezLivePipeline:
     # -----------------------------------------------------------------------
     # STEP 1 (MORNING ONLY): ALL INDIA STOCK REPORT (LOCAL FILE OR OUTLOOK)
     # -----------------------------------------------------------------------
+    def _validate_all_india_stock(self, filepath):
+        """Validate an All India Stock file (.xlsb/.xlsx/.xls) has South depot rows before committing."""
+        if not filepath or not os.path.exists(filepath):
+            raise FileNotFoundError(f"Stock file not found: {filepath}")
+        size = os.path.getsize(filepath)
+        if size < 500:
+            raise RuntimeError(f"All India Stock file appears empty/incomplete ({size} bytes): {filepath}")
+        rows = self._parse_all_india_stock(filepath)
+        if not rows:
+            raise RuntimeError(f"All India Stock validation failed: 0 South depot rows found in {filepath}.")
+        depots_found = {_norm_code(r[0]) for r in rows} & SOUTH_7_CODES
+        if len(depots_found) < 7:
+            missing_dc = sorted(SOUTH_7_CODES - depots_found)
+            self.log(f"WARNING: All India Stock missing {len(missing_dc)} South depot(s): {missing_dc}", "WARN")
+        return rows
+
     def fetch_all_india_stock_mail(self):
         if self.stock_file:
-            if os.path.exists(self.stock_file):
-                self.log(f"Using provided All India Stock file: {self.stock_file}", "SUCCESS")
-                self.results["stock_updated"] = True
-                return self.stock_file
-            else:
-                raise FileNotFoundError(f"Stock file not found: {self.stock_file}")
+            rows = self._validate_all_india_stock(self.stock_file)
+            self.log(f"Validated local All India Stock file: {self.stock_file} ({len(rows):,} South rows)", "SUCCESS")
+            self.results["stock_updated"] = True
+            self.results["stock_rows"] = len(rows)
+            return self.stock_file
 
         if self.simulate:
             self.log("[SIM] Scanning Outlook Classic Inbox for today's All India Stock Report (Accenture)...")
@@ -172,6 +187,7 @@ class MondelezLivePipeline:
             return os.path.join(DUMPS_DIR, "SIM_All_India_Stock.xlsb")
 
         try:
+            import shutil
             import pythoncom
             import win32com.client
             pythoncom.CoInitialize()
@@ -183,6 +199,8 @@ class MondelezLivePipeline:
             items.Sort("[ReceivedTime]", True)
 
             today = datetime.date.today()
+            staging_dir = os.path.join(ALL_INDIA_DIR, "_staging")
+            os.makedirs(staging_dir, exist_ok=True)
             for idx, msg in enumerate(items):
                 if idx >= 150:
                     break
@@ -196,21 +214,29 @@ class MondelezLivePipeline:
                         for att in msg.Attachments:
                             fname = str(att.FileName or "")
                             if fname.lower().endswith((".xlsb", ".xlsx", ".xls")):
+                                staged = os.path.join(staging_dir, f"All_India_Stock_{today.strftime('%d-%m-%Y')}_{fname}")
                                 dest = os.path.join(ALL_INDIA_DIR, f"All_India_Stock_{today.strftime('%d-%m-%Y')}_{fname}")
+                                self.dumper.close_excel_if_open(staged)
+                                att.SaveAsFile(staged)
+                                rows = self._validate_all_india_stock(staged)
                                 self.dumper.close_excel_if_open(dest)
-                                att.SaveAsFile(dest)
-                                self.log(f"Downloaded All India Stock Report: {dest}", "SUCCESS")
+                                shutil.move(staged, dest)
+                                self.log(f"Validated & saved All India Stock Report ({len(rows):,} South rows): {dest}", "SUCCESS")
                                 self.results["stock_updated"] = True
+                                self.results["stock_rows"] = len(rows)
                                 return dest
-                except Exception:
+                except Exception as att_ex:
+                    self.log(f"Skipped candidate Outlook attachment: {att_ex}", "WARN")
                     continue
 
             self.log("WARNING: Today's All India Stock email not found. Retaining last loaded stock report.", "WARN")
-            self.results["errors"].append("All India Stock mail missing for today (retained previous).")
+            self.results["errors"].append("All India Stock mail missing for today (retained previous snapshot).")
+            self.results["stock_retained_previous"] = True
             return None
         except Exception as ex:
             self.log(f"Outlook check failed: {ex}. Retaining last loaded stock report.", "ERROR")
             self.results["errors"].append(f"Outlook error: {ex}")
+            self.results["stock_retained_previous"] = True
             return None
 
     # -----------------------------------------------------------------------
@@ -297,14 +323,17 @@ class MondelezLivePipeline:
         elif ext in (".xlsx", ".xlsm"):
             import openpyxl
             wb = openpyxl.load_workbook(filepath, read_only=True, data_only=True)
-            ws = wb.active
-            for i, r in enumerate(ws.iter_rows(values_only=True)):
-                if i == 0:
-                    continue
-                vals = list(r[:34])
-                dc = _norm_code(vals[0] if vals else "")
-                if dc in SOUTH_WH_CODES:
-                    rows.append(vals + [None] * (34 - len(vals)))
+            try:
+                ws = wb.active
+                for i, r in enumerate(ws.iter_rows(values_only=True)):
+                    if i == 0:
+                        continue
+                    vals = list(r[:34])
+                    dc = _norm_code(vals[0] if vals else "")
+                    if dc in SOUTH_WH_CODES:
+                        rows.append(vals + [None] * (34 - len(vals)))
+            finally:
+                wb.close()
         else:
             # Tab-separated SAP .xls
             rows = self._read_sap_tsv_generic(filepath, filter_codes=SOUTH_WH_CODES, width=34)
@@ -550,7 +579,7 @@ class MondelezLivePipeline:
                 self.results["warehouse_refreshed"] = True
             else:
                 self.log(f"[SIM] {self.schedule.title()}: Retaining Morning Stock, Pallet Working, SIT, and WH Summary unchanged.")
-            self.log("[SIM] Replacing 'Sales Dump', updating 'Sales Base File' + formulas (Cols N:U), replacing 'EWB Dump', and recalculating XLOOKUPs.")
+            self.log("[SIM] Replacing 'Sales Dump' (C:O + A:B formulas), upserting 'Sales MTD' & 'Sales Base File' (B:O + P:Y formulas), updating 'EWB Dump' + 'EWB History', and recalculating XLOOKUPs.")
             return
 
         if not os.path.exists(TRACKER_XLSB):
@@ -824,6 +853,11 @@ class MondelezLivePipeline:
         and builds SIT grouped rows (SIT > 0) into SIT (A:H) with I:K formulas so WH Summary updates.
         """
         ws_pw = wb.Worksheets("Pallet Working")
+        try:
+            for pt in ws_pw.PivotTables():
+                pt.RefreshTable()
+        except Exception:
+            pass
         piv_last = ws_pw.Cells(ws_pw.Rows.Count, 1).End(-4162).Row
         pw_rows = []
         last_dc, last_desc = "", ""
@@ -857,10 +891,12 @@ class MondelezLivePipeline:
             ws_pw.Range(f"T2:T{end_r}").Formula = "=VLOOKUP(CONCATENATE(L2,Q2),AH:AI,2,0)"
             ws_pw.Range(f"U2:U{end_r}").Formula = '=IFERROR(IF($T2="R",VLOOKUP(N2,$Z:$AB,3,0),IF($T2="B",VLOOKUP(N2,$Z:$AB,3,0),0)),0)'
             ws_pw.Range(f"V2:V{end_r}").Formula = "=IFERROR(ROUNDUP((S2/U2)*105%,0),0)"
+        self.results["pallet_rows"] = len(pw_rows)
 
         # SIT sheet from WH Stock Position (SIT in CSE > 0)
         ws_wsp = wb.Worksheets("WH Stock Position")
         wsp_last = ws_wsp.Cells(ws_wsp.Rows.Count, 1).End(-4162).Row
+        sit_rows = []
         if wsp_last >= 2:
             wsp_data = ws_wsp.Range(f"A2:AI{wsp_last}").Value
             sit_grp = {}
@@ -890,6 +926,8 @@ class MondelezLivePipeline:
                 ws_sit.Range(f"I3:I{end_s}").Formula = "=VLOOKUP(CONCATENATE(A3,F3),S:T,2,0)"
                 ws_sit.Range(f"J3:J{end_s}").Formula = '=IFERROR(IF($I3="R",VLOOKUP(C3,$M:$O,3,0),IF($I3="B",VLOOKUP(C3,$M:$O,3,0),0)),0)'
                 ws_sit.Range(f"K3:K{end_s}").Formula = "=IFERROR(ROUNDUP((H3/J3)*105%,0),0)"
+        self.results["sit_rows"] = len(sit_rows)
+        self.log(f"Synced Pallet Working ({len(pw_rows):,} rows) & SIT ({len(sit_rows):,} rows).", "SUCCESS")
         xl.Calculate()
 
     # -----------------------------------------------------------------------
