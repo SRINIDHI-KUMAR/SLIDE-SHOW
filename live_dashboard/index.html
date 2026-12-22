@@ -253,45 +253,9 @@
   <main class="flex-1 min-h-0 p-2 flex flex-col overflow-hidden relative">
 
     <!-- ======================================================================= -->
-    <!-- STAGE A: 7-DEPOT CARTOGRAPHIC OVERVIEW MAP (EXACT ATLAS STYLE + ZOOM) -->
+    <!-- STAGE A: 7-DEPOT WAVE PIPELINE OVERVIEW MAP -->
     <!-- ======================================================================= -->
-    <div id="view-network" class="w-full h-full hidden flex-col justify-between items-center overflow-hidden rounded-xl border border-slate-300/80 shadow-inner relative" style="background: linear-gradient(180deg, #f3f7fb 0%, #e8f0f7 100%);">
-
-      <!-- Detailed Cartographic Base Map (Coastlines, District Networks, Grid & Compass) -->
-      <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1200 600" preserveAspectRatio="none">
-        <g stroke="rgba(148,163,184,0.18)" stroke-width="0.8" fill="none">
-          <line x1="0" y1="100" x2="1200" y2="100" /><line x1="0" y1="200" x2="1200" y2="200" />
-          <line x1="0" y1="300" x2="1200" y2="300" /><line x1="0" y1="400" x2="1200" y2="400" />
-          <line x1="0" y1="500" x2="1200" y2="500" />
-          <line x1="150" y1="0" x2="150" y2="600" /><line x1="300" y1="0" x2="300" y2="600" />
-          <line x1="450" y1="0" x2="450" y2="600" /><line x1="600" y1="0" x2="600" y2="600" />
-          <line x1="750" y1="0" x2="750" y2="600" /><line x1="900" y1="0" x2="900" y2="600" />
-          <line x1="1050" y1="0" x2="1050" y2="600" />
-        </g>
-        <!-- Faint GIS District / Highway Networks -->
-        <g stroke="rgba(100,116,139,0.22)" stroke-width="0.9" fill="none">
-          <path d="M0,145 Q90,130 175,165 T340,140 T520,175 T720,135 T920,170 T1200,145" />
-          <path d="M0,255 Q110,235 220,275 T430,245 T640,285 T850,240 T1060,275 T1200,255" />
-          <path d="M0,375 Q130,350 250,395 T490,360 T710,400 T940,365 T1200,395" />
-          <path d="M0,490 Q160,465 310,515 T620,475 T910,515 T1200,485" />
-          <path d="M120,0 Q145,140 105,290 T145,600" />
-          <path d="M265,0 Q240,150 285,310 T245,600" />
-          <path d="M445,0 Q475,160 425,330 T465,600" />
-          <path d="M625,0 Q595,150 645,320 T605,600" />
-          <path d="M815,0 Q845,165 795,340 T835,600" />
-          <path d="M985,0 Q955,155 1005,335 T970,600" />
-        </g>
-        <!-- Crisp Coastal Silhouettes (Left & Right) -->
-        <g stroke="#334155" stroke-width="1.3" stroke-opacity="0.45" fill="none">
-          <path d="M62,0 L68,24 L54,48 L72,74 L58,104 L84,128 L68,162 L94,188 L76,222 L108,248 L92,286 L124,318 L104,358 L138,392 L118,434 L148,476 L128,524 L152,600" />
-          <path d="M312,0 L328,36 L316,74 L338,112 L322,158 L344,198 L328,244 L314,296 L332,344 L318,398 L342,452 L326,512 L348,600" />
-          <path d="M1018,0 L1004,42 L1028,88 L1012,138 L1038,186 L1020,238 L1046,292 L1024,348 L1052,404 L1032,464 L1058,528 L1042,600" />
-        </g>
-        <!-- Subtle Bottom-Right Compass Rose -->
-        <g transform="translate(1135,545)" opacity="0.22" fill="#64748b">
-          <polygon points="0,-24 5,-5 24,0 5,5 0,24 -5,5 -24,0 -5,-5" />
-        </g>
-      </svg>
+    <div id="view-network" class="w-full h-full hidden flex-col justify-between items-center overflow-hidden rounded-xl border border-slate-200 shadow-inner relative" style="background: #f3f7fb;">
 
       <!-- Centered Title + Countdown Pill -->
       <div class="w-full flex items-center justify-between px-4 pt-2.5 z-10 flex-shrink-0">
@@ -312,59 +276,59 @@
           <svg id="network-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1200 360" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="activeTrackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#2b78b8" />
-                <stop offset="50%" stop-color="#288c7e" />
-                <stop offset="100%" stop-color="#d48a41" />
+                <stop offset="0%" stop-color="#0ea5e9" />
+                <stop offset="50%" stop-color="#2563eb" />
+                <stop offset="100%" stop-color="#6d28d9" />
               </linearGradient>
             </defs>
 
             <!-- Segment 0: 01 Bangalore -> 02 Chennai -->
             <g id="segment-0">
-              <path id="seg-0-glow" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
-              <path id="seg-0-tube" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
-              <path id="seg-0-pulse" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-0-bg" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
-              <path id="seg-0-dotted" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
+              <path id="seg-0-glow" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-opacity="0.22" fill="none" class="hidden" />
+              <path id="seg-0-tube" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="url(#activeTrackGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="10 8" fill="none" class="hidden" />
+              <path id="seg-0-pulse" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 14" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-0-bg" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.55" />
+              <path id="seg-0-dotted" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#2b90d9" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.9" />
             </g>
             <!-- Segment 1: 02 Chennai -> 03 Cochin -->
             <g id="segment-1">
-              <path id="seg-1-glow" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
-              <path id="seg-1-tube" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
-              <path id="seg-1-pulse" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-1-bg" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
-              <path id="seg-1-dotted" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
+              <path id="seg-1-glow" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-opacity="0.22" fill="none" class="hidden" />
+              <path id="seg-1-tube" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="url(#activeTrackGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="10 8" fill="none" class="hidden" />
+              <path id="seg-1-pulse" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 14" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-1-bg" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.55" />
+              <path id="seg-1-dotted" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#2b90d9" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.9" />
             </g>
             <!-- Segment 2: 03 Cochin -> 04 Coimbatore -->
             <g id="segment-2">
-              <path id="seg-2-glow" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
-              <path id="seg-2-tube" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
-              <path id="seg-2-pulse" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-2-bg" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
-              <path id="seg-2-dotted" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
+              <path id="seg-2-glow" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-opacity="0.22" fill="none" class="hidden" />
+              <path id="seg-2-tube" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="url(#activeTrackGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="10 8" fill="none" class="hidden" />
+              <path id="seg-2-pulse" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 14" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-2-bg" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.55" />
+              <path id="seg-2-dotted" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#2b90d9" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.9" />
             </g>
             <!-- Segment 3: 04 Coimbatore -> 05 Hubli -->
             <g id="segment-3">
-              <path id="seg-3-glow" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
-              <path id="seg-3-tube" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
-              <path id="seg-3-pulse" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-3-bg" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
-              <path id="seg-3-dotted" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
+              <path id="seg-3-glow" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-opacity="0.22" fill="none" class="hidden" />
+              <path id="seg-3-tube" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="url(#activeTrackGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="10 8" fill="none" class="hidden" />
+              <path id="seg-3-pulse" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 14" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-3-bg" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.55" />
+              <path id="seg-3-dotted" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#2b90d9" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.9" />
             </g>
             <!-- Segment 4: 05 Hubli -> 06 Hyderabad -->
             <g id="segment-4">
-              <path id="seg-4-glow" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
-              <path id="seg-4-tube" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
-              <path id="seg-4-pulse" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-4-bg" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
-              <path id="seg-4-dotted" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
+              <path id="seg-4-glow" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-opacity="0.22" fill="none" class="hidden" />
+              <path id="seg-4-tube" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="url(#activeTrackGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="10 8" fill="none" class="hidden" />
+              <path id="seg-4-pulse" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 14" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-4-bg" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.55" />
+              <path id="seg-4-dotted" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#2b90d9" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.9" />
             </g>
             <!-- Segment 5: 06 Hyderabad -> 07 Vijayawada -->
             <g id="segment-5">
-              <path id="seg-5-glow" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-opacity="0.28" fill="none" class="hidden" />
-              <path id="seg-5-tube" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="url(#activeTrackGrad)" stroke-width="6" stroke-linecap="round" fill="none" class="hidden" />
-              <path id="seg-5-pulse" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 12" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-5-bg" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.35" />
-              <path id="seg-5-dotted" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8" fill="none" opacity="0.7" />
+              <path id="seg-5-glow" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-opacity="0.22" fill="none" class="hidden" />
+              <path id="seg-5-tube" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="url(#activeTrackGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="10 8" fill="none" class="hidden" />
+              <path id="seg-5-pulse" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 14" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-5-bg" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.55" />
+              <path id="seg-5-dotted" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#2b90d9" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.9" />
             </g>
 
             <!-- Traveling Energy Tracer Orb -->
@@ -4553,9 +4517,8 @@
       container.innerHTML = '';
       DEPOTS_DATA.forEach((depot, idx) => {
         const pos = NODE_POSITIONS[idx];
-        const shape = MAP_TERRITORY_SHAPES[idx % MAP_TERRITORY_SHAPES.length];
-        const [c1, c2, cBorder] = MAP_TERRITORY_GRADIENTS[idx % MAP_TERRITORY_GRADIENTS.length];
-        const shortName = depot.name.replace(' New DC', '').toUpperCase();
+        const shortName = depot.name.replace(' New DC', '');
+        const numStr = `0${depot.id}`;
         const nodeWrapper = document.createElement('div');
         nodeWrapper.className = 'absolute flex flex-col items-center justify-center cursor-pointer group';
         nodeWrapper.style.left = `${pos.xPct}%`;
@@ -4568,27 +4531,14 @@
         };
         nodeWrapper.innerHTML = `
           <div id="node-ring-${idx}" class="hidden pointer-events-none"></div>
-          <div id="node-circle-${idx}" class="relative w-[256px] h-[208px] flex flex-col items-center justify-center transition-all duration-500 hover:scale-105 drop-shadow-2xl">
-            <svg viewBox="0 0 170 144" class="absolute inset-0 w-full h-full overflow-visible pointer-events-none">
-              <defs>
-                <radialGradient id="terrGrad-${idx}" cx="40%" cy="35%" r="70%">
-                  <stop offset="0%" stop-color="${c1}" />
-                  <stop offset="100%" stop-color="${c2}" />
-                </radialGradient>
-              </defs>
-              <path d="${shape}" fill="rgba(15,23,42,0.22)" transform="translate(3,6)" />
-              <path id="node-path-${idx}" d="${shape}" fill="url(#terrGrad-${idx})" stroke="${cBorder}" stroke-width="2.2" stroke-linejoin="round" />
-              <path d="M36,42 L84,58 L126,48 M54,88 L98,74 L122,98 M76,22 L84,118" stroke="rgba(255,255,255,0.24)" stroke-width="0.85" fill="none" />
-            </svg>
-            <div class="relative z-10 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
-              <svg class="w-4 h-4 text-white drop-shadow mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"/>
-                <circle cx="12" cy="11" r="2.2" fill="currentColor"/>
-              </svg>
-              <span id="node-label-${idx}" class="text-sm sm:text-base font-display font-black text-white tracking-wide leading-tight drop-shadow">${shortName}</span>
-              <span id="node-badge-${idx}" class="text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full mt-1 bg-black/25 text-white border border-white/60 shadow-sm">${depot.currUtil.total}% Util</span>
-              <span class="text-xs font-mono font-extrabold text-white/95 mt-0.5 drop-shadow">₹${(depot.salesAmountLakhs / 100).toFixed(1)} Cr</span>
-            </div>
+          <div id="node-circle-${idx}" class="relative w-28 h-28 rounded-full bg-white border-2 border-dashed border-slate-300 flex flex-col items-center justify-center shadow-sm transition-all duration-500 hover:scale-105">
+            <span id="node-tag-${idx}" class="text-[10px] font-bold uppercase tracking-widest text-slate-400 leading-none mb-0.5">DEPOT</span>
+            <span id="node-num-${idx}" class="text-3xl font-black font-display text-slate-800 leading-none">${numStr}</span>
+            <span id="node-badge-${idx}" class="mt-1.5 text-[10.5px] font-bold font-mono px-2.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 shadow-sm">${depot.currUtil.total}% Util</span>
+          </div>
+          <div class="mt-2 flex flex-col items-center text-center pointer-events-none">
+            <span id="node-label-${idx}" class="text-sm font-display font-extrabold text-slate-800 leading-tight">${shortName}</span>
+            <span class="text-xs font-mono font-bold text-emerald-700 leading-tight mt-0.5">₹${(depot.salesAmountLakhs / 100).toFixed(2)} Cr Sales</span>
           </div>
         `;
         container.appendChild(nodeWrapper);
@@ -4603,24 +4553,30 @@
       }
       DEPOTS_DATA.forEach((d, idx) => {
         const circle = document.getElementById(`node-circle-${idx}`);
-        const path = document.getElementById(`node-path-${idx}`);
+        const tag = document.getElementById(`node-tag-${idx}`);
+        const num = document.getElementById(`node-num-${idx}`);
         const badge = document.getElementById(`node-badge-${idx}`);
-        const [, , cBorder] = MAP_TERRITORY_GRADIENTS[idx % MAP_TERRITORY_GRADIENTS.length];
+        const label = document.getElementById(`node-label-${idx}`);
         const isCurrent = idx === currentDepotIndex;
-        const isReached = idx < currentDepotIndex;
         if (!circle) return;
         if (isCurrent) {
-          circle.className = 'relative w-[256px] h-[208px] flex flex-col items-center justify-center transition-all duration-500 scale-110 drop-shadow-2xl z-20';
-          if (path) { path.setAttribute('stroke', '#ffffff'); path.setAttribute('stroke-width', '3.5'); }
-          if (badge) { badge.className = 'text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full mt-1 bg-white text-slate-900 shadow-sm'; badge.innerText = `${d.currUtil.total}% Util`; }
-        } else if (isReached) {
-          circle.className = 'relative w-[256px] h-[208px] flex flex-col items-center justify-center transition-all duration-500 hover:scale-105 drop-shadow-xl opacity-95';
-          if (path) { path.setAttribute('stroke', cBorder); path.setAttribute('stroke-width', '2.5'); }
-          if (badge) { badge.className = 'text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full mt-1 bg-black/30 text-emerald-200 border border-emerald-300/70'; badge.innerText = `✓ ${d.currUtil.total}%`; }
+          circle.className = 'relative w-32 h-32 rounded-full bg-gradient-to-br from-sky-400 via-teal-500 to-purple-700 border-4 border-sky-200/90 flex flex-col items-center justify-center shadow-2xl transition-all duration-500 scale-105 z-20';
+          if (tag) tag.className = 'text-[10.5px] font-bold uppercase tracking-widest text-white/90 leading-none mb-0.5';
+          if (num) num.className = 'text-4xl font-black font-display text-white leading-none drop-shadow';
+          if (badge) {
+            badge.className = 'mt-1.5 text-[11px] font-extrabold font-mono px-2.5 py-0.5 rounded-full bg-slate-900/75 text-white shadow-sm';
+            badge.innerText = `${d.currUtil.total}% Util`;
+          }
+          if (label) label.className = 'text-sm font-display font-black text-sky-700 leading-tight';
         } else {
-          circle.className = 'relative w-[256px] h-[208px] flex flex-col items-center justify-center transition-all duration-500 hover:scale-105 drop-shadow-xl opacity-95';
-          if (path) { path.setAttribute('stroke', cBorder); path.setAttribute('stroke-width', '2.2'); }
-          if (badge) { badge.className = 'text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full mt-1 bg-black/25 text-white border border-white/60'; badge.innerText = `${d.currUtil.total}% Util`; }
+          circle.className = 'relative w-28 h-28 rounded-full bg-white border-2 border-dashed border-slate-300 flex flex-col items-center justify-center shadow-sm transition-all duration-500 hover:scale-105';
+          if (tag) tag.className = 'text-[10px] font-bold uppercase tracking-widest text-slate-400 leading-none mb-0.5';
+          if (num) num.className = 'text-3xl font-black font-display text-slate-800 leading-none';
+          if (badge) {
+            badge.className = 'mt-1.5 text-[10.5px] font-bold font-mono px-2.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 shadow-sm';
+            badge.innerText = `${d.currUtil.total}% Util`;
+          }
+          if (label) label.className = 'text-sm font-display font-extrabold text-slate-800 leading-tight';
         }
       });
       updateTimelineSegments();
@@ -5026,14 +4982,14 @@
         if (!groups.length) return '<div class="text-center text-slate-400 text-xs py-4">No Sales Data</div>';
         return groups.map(grp => {
           const rowsHtml = grp.asms.map(a => `
-            <div class="grid grid-cols-12 py-[2px] px-2 items-center hover:bg-purple-50/70 text-[10.5px] font-mono leading-tight">
+            <div class="grid grid-cols-12 py-[1.5px] px-2 items-center hover:bg-purple-50/70 text-[10px] font-mono leading-tight">
               <div class="col-span-6 font-sans font-bold text-slate-800 truncate pl-1" title="${a.name}">${a.name}</div>
               <div class="col-span-3 text-right font-black text-purple-950">${a.salesLakhs.toFixed(1)}L</div>
               <div class="col-span-3 text-right font-bold text-slate-700">${a.billed.toLocaleString()}</div>
             </div>`).join('');
           return `
             <div class="flex flex-col border-b border-purple-200 last:border-b-0 mt-1 first:mt-0">
-              <div class="grid grid-cols-12 bg-purple-100/90 px-2 py-[2.5px] items-center text-[11px] font-mono border-b border-purple-200 leading-tight">
+              <div class="grid grid-cols-12 bg-purple-100/90 px-2 py-[2px] items-center text-[10.5px] font-mono border-b border-purple-200 leading-tight">
                 <div class="col-span-6 font-sans font-black text-purple-950">${grp.group}</div>
                 <div class="col-span-3 text-right font-black text-purple-900">${fmtCr(grp.salesLakhs)}</div>
                 <div class="col-span-3 text-right font-extrabold text-indigo-900">${grp.billed.toLocaleString()}</div>
@@ -5064,27 +5020,23 @@
       } else {
         const totalIndivRows = bsmHier.reduce((s, g) => s + 1 + (g.asms ? g.asms.length : 0), 0);
         const fewRows = totalIndivRows <= 12;
-        bsmBoxEl.className = fewRows
-          ? 'flex-shrink-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white'
-          : 'flex-1 min-h-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white';
-        bsmTableEl.className = fewRows
-          ? 'flex flex-col overflow-hidden bg-white'
-          : 'flex-1 min-h-0 flex flex-col overflow-hidden bg-white';
+        bsmBoxEl.className = 'flex-shrink-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white';
+        bsmTableEl.className = 'flex flex-col overflow-hidden bg-white';
         bsmTableEl.innerHTML = `
-          <div class="grid grid-cols-12 bg-purple-50 text-[10.5px] font-extrabold text-purple-900 py-1 px-2.5 border-b border-purple-200 uppercase font-mono flex-shrink-0">
+          <div class="grid grid-cols-12 bg-purple-50 text-[10px] font-extrabold text-purple-900 py-0.5 px-2.5 border-b border-purple-200 uppercase font-mono flex-shrink-0">
             <div class="col-span-6">BSM / Territory</div><div class="col-span-3 text-right">Value</div><div class="col-span-3 text-right">Cases</div>
           </div>
-          <div class="${fewRows ? 'flex flex-col py-1 gap-1' : 'flex-1 min-h-0 flex flex-col justify-between py-1 gap-0.5 overflow-hidden'} px-0.5">
+          <div class="flex flex-col ${fewRows ? 'py-1 gap-1' : 'py-0.5'} px-0.5">
             ${bsmHier.map(grp => {
               const rowsHtml = grp.asms.map(a => `
-                <div class="grid grid-cols-12 py-1 px-2.5 items-center hover:bg-purple-50/70 text-[12px] font-mono leading-snug">
+                <div class="grid grid-cols-12 ${fewRows ? 'py-1 text-[12px]' : 'py-[1.5px] text-[10.5px]'} px-2.5 items-center hover:bg-purple-50/70 font-mono leading-tight">
                   <div class="col-span-6 font-sans font-bold text-slate-800 truncate pl-1.5" title="${a.name}">${a.name}</div>
                   <div class="col-span-3 text-right font-black text-purple-950">${a.salesLakhs.toFixed(1)}L</div>
                   <div class="col-span-3 text-right font-bold text-slate-700">${a.billed.toLocaleString()}</div>
                 </div>`).join('');
               return `
                 <div class="flex flex-col border-b border-purple-200 last:border-b-0">
-                  <div class="grid grid-cols-12 bg-purple-100/90 px-2.5 py-1 items-center text-[12px] font-mono border-b border-purple-200 leading-snug">
+                  <div class="grid grid-cols-12 bg-purple-100/90 px-2.5 ${fewRows ? 'py-1 text-[12px]' : 'py-[2px] text-[11px]'} items-center font-mono border-b border-purple-200 leading-tight">
                     <div class="col-span-6 font-sans font-black text-purple-950">${grp.group}</div>
                     <div class="col-span-3 text-right font-black text-purple-900">${fmtCr(grp.salesLakhs)}</div>
                     <div class="col-span-3 text-right font-extrabold text-indigo-900">${grp.billed.toLocaleString()}</div>
@@ -5107,15 +5059,14 @@
         { key: 'CSD', lbl: 'CSD Total', cls: 'from-emerald-100 to-white border-emerald-300 text-emerald-950' }
       ];
       const kpiContainer = document.getElementById('col2-bsm-kpis');
-      const expandIndivKpis = !isOverall && (bsmHier.reduce((s, g) => s + 1 + (g.asms ? g.asms.length : 0), 0) <= 12);
-      kpiContainer.className = (isOverall || expandIndivKpis) ? 'flex-1 min-h-0 grid grid-cols-3 gap-2' : 'grid grid-cols-3 gap-2 flex-shrink-0';
+      kpiContainer.className = 'flex-1 min-h-0 grid grid-cols-3 gap-2';
       kpiContainer.innerHTML = kpiOrder.map(k => {
         const g = allHierMap[k.key] || { salesLakhs: 0, billed: 0 };
         return `
-          <div class="rounded-xl px-3 py-2.5 border bg-gradient-to-br ${k.cls} flex flex-col justify-center shadow-sm">
-            <div class="text-[11px] font-extrabold uppercase tracking-wide opacity-85 leading-tight">${k.lbl}</div>
-            <div class="text-lg font-black font-mono leading-tight my-0.5">${fmtCr(g.salesLakhs || 0)}</div>
-            <div class="text-xs font-mono font-bold opacity-80 leading-tight">${(g.billed || 0).toLocaleString()} Cases</div>
+          <div class="rounded-xl px-3 py-1.5 border bg-gradient-to-br ${k.cls} flex flex-col justify-center shadow-sm">
+            <div class="text-[10.5px] font-extrabold uppercase tracking-wide opacity-85 leading-tight">${k.lbl}</div>
+            <div class="text-base font-black font-mono leading-tight my-0.5">${fmtCr(g.salesLakhs || 0)}</div>
+            <div class="text-[11px] font-mono font-bold opacity-80 leading-tight">${(g.billed || 0).toLocaleString()} Cases</div>
           </div>`;
       }).join('');
 
