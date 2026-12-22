@@ -4911,14 +4911,14 @@
       const lowDep = [...DEPOTS_DATA].sort((a, b) => a.combUtil.total - b.combUtil.total)[0];
       const utilInsights = isOverall ? [
         `<b>Peak Load:</b> ${peakDep.name.replace(' New DC','')} at <b>${peakDep.combUtil.total}%</b> Comb (REF ${peakDep.combUtil.ref}%)`,
-        `<b>Free Capacity:</b> ${lowDep.name.replace(' New DC','')} at <b>${lowDep.combUtil.total}%</b> Comb (${(100 - lowDep.combUtil.total).toFixed(1)}% free)`,
+        `<b>Lowest Load:</b> ${lowDep.name.replace(' New DC','')} at <b>${lowDep.combUtil.total}%</b> Comb (DRY ${lowDep.combUtil.dry}%)`,
         `<b>SIT Impact:</b> +<b>${su.total}%</b> space from ${data.sitTons.total.toLocaleString()} T in-transit`,
         `<b>REF vs DRY:</b> REF <b>${cu.ref}%</b> Curr vs DRY <b>${cu.dry}%</b> Curr`
       ] : [
         `<b>REF Space:</b> <b>${cu.ref}%</b> Curr → <b>${co.ref}%</b> Comb (${co.ref >= 85 ? 'Critical' : co.ref >= 65 ? 'High' : 'Normal'})`,
         `<b>DRY Space:</b> <b>${cu.dry}%</b> Curr → <b>${co.dry}%</b> Comb (${co.dry >= 85 ? 'Critical' : co.dry >= 65 ? 'High' : 'Normal'})`,
-        `<b>SIT Impact:</b> +<b>${su.total}%</b> buffer (${data.sitTons.total} T / ${data.sitCases.total.toLocaleString()} Cs)`,
-        `<b>Headroom:</b> <b>${freePct}%</b> free space (${co.total >= 85 ? 'Prioritize dispatch' : 'Balanced capacity'})`
+        `<b>SIT Impact:</b> +<b>${su.total}%</b> incoming (${data.sitTons.total} T / ${data.sitCases.total.toLocaleString()} Cs)`,
+        `<b>Total Util:</b> <b>${co.total}%</b> Comb (${cu.total}% Current + ${su.total}% SIT)`
       ];
 
       document.getElementById('col1-pie-title').innerText = isOverall ? 'South WH Utilization & Insights' : `${shortName} WH Utilization & Insights`;
@@ -4939,22 +4939,22 @@
               <span class="text-[8.5px] font-bold text-slate-500 uppercase">Comb</span>
             </div>
           </div>
-          <div class="flex-1 grid grid-cols-2 gap-1.5 text-xs font-mono">
+          <div class="flex-1 grid grid-cols-2 gap-1.5 text-[11.5px] font-mono">
             <div class="flex items-center justify-between bg-purple-50 px-2 py-1.5 rounded border border-purple-200">
-              <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-purple-800"></span>Curr</span>
+              <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-purple-800 flex-shrink-0"></span>Current Stock</span>
               <b class="text-purple-950 font-black">${cu.total}%</b>
             </div>
             <div class="flex items-center justify-between bg-teal-50 px-2 py-1.5 rounded border border-teal-200">
-              <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-teal-600"></span>SIT</span>
+              <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-teal-600 flex-shrink-0"></span>SIT Incoming</span>
               <b class="text-teal-900 font-black">${su.total}%</b>
             </div>
             <div class="flex items-center justify-between bg-indigo-50 px-2 py-1.5 rounded border border-indigo-200">
-              <span class="font-sans font-bold text-indigo-900">REF</span>
-              <b class="text-indigo-950 font-black">${cu.ref}%</b>
+              <span class="font-sans font-bold text-indigo-900">REF Util</span>
+              <b class="text-indigo-950 font-black">${co.ref}%</b>
             </div>
-            <div class="flex items-center justify-between bg-slate-50 px-2 py-1.5 rounded border border-slate-200">
-              <span class="font-sans font-bold text-slate-700">Free</span>
-              <b class="text-slate-800 font-black">${freePct}%</b>
+            <div class="flex items-center justify-between bg-sky-50 px-2 py-1.5 rounded border border-sky-200">
+              <span class="font-sans font-bold text-sky-900">DRY Util</span>
+              <b class="text-sky-950 font-black">${co.dry}%</b>
             </div>
           </div>
         </div>
@@ -5020,23 +5020,23 @@
       } else {
         const totalIndivRows = bsmHier.reduce((s, g) => s + 1 + (g.asms ? g.asms.length : 0), 0);
         const fewRows = totalIndivRows <= 12;
-        bsmBoxEl.className = 'flex-shrink-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white';
-        bsmTableEl.className = 'flex flex-col overflow-hidden bg-white';
+        bsmBoxEl.className = 'flex-1 min-h-0 border border-purple-200 rounded-lg overflow-hidden flex flex-col bg-white';
+        bsmTableEl.className = 'flex-1 min-h-0 flex flex-col overflow-hidden bg-white';
         bsmTableEl.innerHTML = `
           <div class="grid grid-cols-12 bg-purple-50 text-[10px] font-extrabold text-purple-900 py-0.5 px-2.5 border-b border-purple-200 uppercase font-mono flex-shrink-0">
             <div class="col-span-6">BSM / Territory</div><div class="col-span-3 text-right">Value</div><div class="col-span-3 text-right">Cases</div>
           </div>
-          <div class="flex flex-col ${fewRows ? 'py-1 gap-1' : 'py-0.5'} px-0.5">
+          <div class="flex-1 min-h-0 flex flex-col justify-between ${fewRows ? 'py-1.5 gap-1.5' : 'py-1 gap-1'} px-0.5 overflow-hidden">
             ${bsmHier.map(grp => {
               const rowsHtml = grp.asms.map(a => `
-                <div class="grid grid-cols-12 ${fewRows ? 'py-1 text-[12px]' : 'py-[1.5px] text-[10.5px]'} px-2.5 items-center hover:bg-purple-50/70 font-mono leading-tight">
+                <div class="grid grid-cols-12 ${fewRows ? 'py-1.5 text-[12px]' : 'py-[2.5px] text-[11px]'} px-2.5 items-center hover:bg-purple-50/70 font-mono leading-snug">
                   <div class="col-span-6 font-sans font-bold text-slate-800 truncate pl-1.5" title="${a.name}">${a.name}</div>
                   <div class="col-span-3 text-right font-black text-purple-950">${a.salesLakhs.toFixed(1)}L</div>
                   <div class="col-span-3 text-right font-bold text-slate-700">${a.billed.toLocaleString()}</div>
                 </div>`).join('');
               return `
                 <div class="flex flex-col border-b border-purple-200 last:border-b-0">
-                  <div class="grid grid-cols-12 bg-purple-100/90 px-2.5 ${fewRows ? 'py-1 text-[12px]' : 'py-[2px] text-[11px]'} items-center font-mono border-b border-purple-200 leading-tight">
+                  <div class="grid grid-cols-12 bg-purple-100/90 px-2.5 ${fewRows ? 'py-1.5 text-[12px]' : 'py-[3px] text-[11px]'} items-center font-mono border-b border-purple-200 leading-snug">
                     <div class="col-span-6 font-sans font-black text-purple-950">${grp.group}</div>
                     <div class="col-span-3 text-right font-black text-purple-900">${fmtCr(grp.salesLakhs)}</div>
                     <div class="col-span-3 text-right font-extrabold text-indigo-900">${grp.billed.toLocaleString()}</div>
@@ -5059,14 +5059,19 @@
         { key: 'CSD', lbl: 'CSD Total', cls: 'from-emerald-100 to-white border-emerald-300 text-emerald-950' }
       ];
       const kpiContainer = document.getElementById('col2-bsm-kpis');
-      kpiContainer.className = 'flex-1 min-h-0 grid grid-cols-3 gap-2';
+      kpiContainer.className = isOverall ? 'flex-1 min-h-0 grid grid-cols-3 gap-2' : 'grid grid-cols-3 gap-1.5 flex-shrink-0';
       kpiContainer.innerHTML = kpiOrder.map(k => {
         const g = allHierMap[k.key] || { salesLakhs: 0, billed: 0 };
-        return `
-          <div class="rounded-xl px-3 py-1.5 border bg-gradient-to-br ${k.cls} flex flex-col justify-center shadow-sm">
-            <div class="text-[10.5px] font-extrabold uppercase tracking-wide opacity-85 leading-tight">${k.lbl}</div>
-            <div class="text-base font-black font-mono leading-tight my-0.5">${fmtCr(g.salesLakhs || 0)}</div>
-            <div class="text-[11px] font-mono font-bold opacity-80 leading-tight">${(g.billed || 0).toLocaleString()} Cases</div>
+        return isOverall ? `
+          <div class="rounded-xl px-3 py-2 border bg-gradient-to-br ${k.cls} flex flex-col justify-center shadow-sm">
+            <div class="text-[11px] font-extrabold uppercase tracking-wide opacity-85 leading-tight">${k.lbl}</div>
+            <div class="text-lg font-black font-mono leading-tight my-0.5">${fmtCr(g.salesLakhs || 0)}</div>
+            <div class="text-xs font-mono font-bold opacity-80 leading-tight">${(g.billed || 0).toLocaleString()} Cases</div>
+          </div>` : `
+          <div class="rounded-lg px-2.5 py-1 border bg-gradient-to-br ${k.cls} flex flex-col justify-center shadow-sm">
+            <div class="text-[10px] font-extrabold uppercase tracking-tight opacity-85 leading-tight">${k.lbl}</div>
+            <div class="text-sm font-black font-mono leading-tight">${fmtCr(g.salesLakhs || 0)}</div>
+            <div class="text-[10px] font-mono font-bold opacity-80 leading-tight">${(g.billed || 0).toLocaleString()} Cases</div>
           </div>`;
       }).join('');
 
