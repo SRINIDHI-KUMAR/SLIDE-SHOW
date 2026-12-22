@@ -138,23 +138,43 @@ def main():
             }
 
         with wb.get_sheet("Sales Base File") as s:
+            hdr_idx = {}
             for i, r in enumerate(s.rows()):
-                if i <= 6: continue
-                vals = [c.v for c in r[:22]]
-                dc = str(vals[1] or "").strip()
-                if dc not in SOUTH_7_CODES: continue
+                if i < 6:
+                    continue
+                if i == 6:
+                    for col_i, cell in enumerate(r[:28]):
+                        if cell.v is not None:
+                            hdr_idx[str(cell.v).strip().lower()] = col_i
+                    continue
+                vals = [c.v for c in r[:28]]
+                dc_col = hdr_idx.get("dc code", 1)
+                dc = str(vals[dc_col] or "").strip() if dc_col < len(vals) else ""
+                if dc not in SOUTH_7_CODES:
+                    continue
 
-                pdate = _fmt_date_cell(vals[5])
-                cust = str(int(vals[6])) if isinstance(vals[6], (int, float)) else str(vals[6] or "").strip()
-                cases = float(vals[13] or 0) if isinstance(vals[13], (int, float)) else 0.0
-                val = float(vals[14] or 0) if isinstance(vals[14], (int, float)) else 0.0
+                pdate = _fmt_date_cell(vals[hdr_idx.get("posting date", 5)])
+                cust_v = vals[hdr_idx.get("customer", 6)]
+                cust = str(int(cust_v)) if isinstance(cust_v, (int, float)) else str(cust_v or "").strip()
+                cases_v = vals[hdr_idx.get("cases", 15)]
+                val_v = vals[hdr_idx.get("value", 16)]
+                cases = float(cases_v or 0) if isinstance(cases_v, (int, float)) else 0.0
+                val = float(val_v or 0) if isinstance(val_v, (int, float)) else 0.0
 
                 rd_info = rd_map.get(cust, {})
-                ch = str(vals[15] or "").strip() or rd_info.get("channel", "Other")
-                asm = str(vals[18] or "").strip() or rd_info.get("asm", "Other")
-                bsm = rd_info.get("bsm", "Other")
-                if bsm in ("0x2a", "#N/A", ""): bsm = ch
-                bsm_lvl = rd_info.get("bsm_level", "")
+                ch_col = hdr_idx.get("rd channel", 17)
+                asm_col = hdr_idx.get("sales territory", 21)
+                bsm_col = hdr_idx.get("bsm", 20)
+                ewb_col = hdr_idx.get("ewb no.", 22)
+
+                ch = str(vals[ch_col] or "").strip() if ch_col < len(vals) else ""
+                if not ch or ch in ("0x2a", "#N/A"): ch = rd_info.get("channel", "Other")
+                asm = str(vals[asm_col] or "").strip() if asm_col < len(vals) else ""
+                if not asm or asm in ("0x2a", "#N/A"): asm = rd_info.get("asm", "Other")
+                bsm = str(vals[bsm_col] or "").strip() if bsm_col < len(vals) else ""
+                if not bsm or bsm in ("0x2a", "#N/A", ""): bsm = rd_info.get("bsm", ch)
+
+                bsm_lvl = bsm if bsm in ("BSM-1", "BSM-2") else rd_info.get("bsm_level", "")
                 if bsm_lvl == "BSM-1":
                     grp_key = "BSM-1"
                 elif bsm_lvl == "BSM-2":
@@ -164,7 +184,7 @@ def main():
                 else:
                     grp_key = None
 
-                ewb_no = vals[19]
+                ewb_no = vals[ewb_col] if ewb_col < len(vals) else None
                 is_disp = ewb_no is not None and str(ewb_no).strip() not in ("", "#N/A", "None", "0x2a")
 
                 for sc in (dc, "SOUTH"):
