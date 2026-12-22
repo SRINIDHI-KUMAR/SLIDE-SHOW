@@ -1,0 +1,5 @@
+# Mondelez South Region — Live Dynamic Dashboard Automation
+# Approved corporate Windows laptop dependencies (Excel COM, Outlook Classic, SAP GUI)
+pywin32>=306
+openpyxl>=3.1.2
+pyxlsb>=1.0.10

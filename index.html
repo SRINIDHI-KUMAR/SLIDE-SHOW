@@ -253,99 +253,103 @@
   <main class="flex-1 min-h-0 p-2 flex flex-col overflow-hidden relative">
 
     <!-- ======================================================================= -->
-    <!-- STAGE A: 7-DEPOT WAVE PIPELINE OVERVIEW MAP -->
+    <!-- STAGE A: 7-DEPOT SATELLITE MAP WITH GOLDEN ROUTES & TARGETED ZOOM -->
     <!-- ======================================================================= -->
-    <div id="view-network" class="w-full h-full hidden flex-col justify-between items-center overflow-hidden rounded-xl border border-slate-200 shadow-inner relative" style="background: #f3f7fb;">
+    <div id="view-network" class="w-full h-full hidden flex-col items-center justify-center overflow-hidden rounded-xl border border-purple-900/40 shadow-xl relative" style="background: #14364e;">
 
-      <!-- Centered Title + Countdown Pill -->
-      <div class="w-full flex items-center justify-between px-4 pt-2.5 z-10 flex-shrink-0">
-        <div class="w-44 hidden sm:block"></div>
-        <div class="text-center">
-          <div class="text-[10.5px] font-mono uppercase tracking-[0.22em] text-slate-500 font-bold">South Region Supply Chain Command Center</div>
-          <h2 class="text-lg sm:text-xl font-display font-black text-slate-900 tracking-tight">7-Depot Supply Chain Pipeline — Overview Map</h2>
+      <!-- Floating Top Title HUD (Compact so map stays untouched) -->
+      <div class="w-full flex items-center justify-between px-4 py-2 z-20 pointer-events-none absolute top-0 left-0 right-0">
+        <div class="bg-[#1b0b3f]/80 backdrop-blur-sm border border-amber-300/35 px-3 py-1 rounded-lg shadow-lg">
+          <div class="text-[9.5px] font-mono uppercase tracking-[0.2em] text-amber-200/90 font-bold">South Region Supply Chain Command Center</div>
+          <h2 class="text-sm sm:text-base font-display font-black text-white tracking-tight leading-tight">7-Depot Supply Chain Pipeline — Overview Map</h2>
         </div>
-        <div class="w-44 flex justify-end">
-          <div class="text-[11px] bg-white/90 text-purple-950 border border-purple-200 px-2.5 py-1 rounded-lg font-semibold shadow-sm whitespace-nowrap">
-            Zoom: <span class="font-bold font-mono" id="network-target-name">01 Bangalore</span> (<span id="network-countdown" class="font-mono font-bold">3</span>s)
-          </div>
+        <div class="text-[11px] bg-[#1b0b3f]/85 backdrop-blur-sm text-amber-100 border border-amber-300/40 px-3 py-1 rounded-lg font-semibold shadow-lg whitespace-nowrap">
+          Next Zoom: <span class="font-bold font-mono text-white" id="network-target-name">01 Bangalore</span> (<span id="network-countdown" class="font-mono font-bold text-amber-300">3</span>s)
         </div>
       </div>
 
-      <div id="pipeline-card" class="relative w-full flex-1 flex items-center justify-center overflow-hidden px-2">
-        <div id="pipeline-container" class="relative w-full h-full mx-auto">
-          <svg id="network-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1200 360" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Exact 16:9 Aspect Container locking SVG golden paths & hotspots to the image pixels -->
+      <div id="pipeline-card" class="relative w-full h-full flex items-center justify-center overflow-hidden">
+        <div id="pipeline-container" class="relative h-full max-w-full aspect-[16/9] overflow-visible">
+          <img src="assets/south_india_map.jpg" alt="South Region 7-Depot Map" class="w-full h-full block object-fill select-none pointer-events-none" draggable="false" />
+
+          <svg id="network-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 2000 1125" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="activeTrackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#0ea5e9" />
-                <stop offset="50%" stop-color="#2563eb" />
-                <stop offset="100%" stop-color="#6d28d9" />
+                <stop offset="0%" stop-color="#fde047" />
+                <stop offset="50%" stop-color="#fbbf24" />
+                <stop offset="100%" stop-color="#fef9c3" />
               </linearGradient>
+              <filter id="goldGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
             </defs>
 
             <!-- Segment 0: 01 Bangalore -> 02 Chennai -->
             <g id="segment-0">
-              <path id="seg-0-glow" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-opacity="0.22" fill="none" class="hidden" />
-              <path id="seg-0-tube" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="url(#activeTrackGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="10 8" fill="none" class="hidden" />
-              <path id="seg-0-pulse" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 14" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-0-bg" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.55" />
-              <path id="seg-0-dotted" d="M 80 235 C 168.4 235, 161.6 125, 250 125" stroke="#2b90d9" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.9" />
+              <path id="seg-0-glow" d="M 960 547 C 1090 555, 1185 560, 1317 530" stroke="#f59e0b" stroke-width="11" stroke-linecap="round" stroke-opacity="0.45" fill="none" class="hidden" filter="url(#goldGlow)" />
+              <path id="seg-0-tube" d="M 960 547 C 1090 555, 1185 560, 1317 530" stroke="url(#activeTrackGrad)" stroke-width="4" stroke-linecap="round" fill="none" class="hidden" />
+              <path id="seg-0-pulse" d="M 960 547 C 1090 555, 1185 560, 1317 530" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="10 18" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-0-bg" d="M 960 547 C 1090 555, 1185 560, 1317 530" stroke="#fde68a" stroke-width="2" stroke-opacity="0.01" fill="none" />
+              <path id="seg-0-dotted" d="M 960 547 C 1090 555, 1185 560, 1317 530" stroke="#fde68a" stroke-width="1.5" stroke-dasharray="8 14" stroke-opacity="0.45" fill="none" />
             </g>
             <!-- Segment 1: 02 Chennai -> 03 Cochin -->
             <g id="segment-1">
-              <path id="seg-1-glow" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-opacity="0.22" fill="none" class="hidden" />
-              <path id="seg-1-tube" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="url(#activeTrackGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="10 8" fill="none" class="hidden" />
-              <path id="seg-1-pulse" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 14" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-1-bg" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.55" />
-              <path id="seg-1-dotted" d="M 250 125 C 338.4 125, 331.6 235, 420 235" stroke="#2b90d9" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.9" />
+              <path id="seg-1-glow" d="M 1317 530 C 1225 695, 985 785, 764 847" stroke="#f59e0b" stroke-width="11" stroke-linecap="round" stroke-opacity="0.45" fill="none" class="hidden" filter="url(#goldGlow)" />
+              <path id="seg-1-tube" d="M 1317 530 C 1225 695, 985 785, 764 847" stroke="url(#activeTrackGrad)" stroke-width="4" stroke-linecap="round" fill="none" class="hidden" />
+              <path id="seg-1-pulse" d="M 1317 530 C 1225 695, 985 785, 764 847" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="10 18" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-1-bg" d="M 1317 530 C 1225 695, 985 785, 764 847" stroke="#fde68a" stroke-width="2" stroke-opacity="0.01" fill="none" />
+              <path id="seg-1-dotted" d="M 1317 530 C 1225 695, 985 785, 764 847" stroke="#fde68a" stroke-width="1.5" stroke-dasharray="8 14" stroke-opacity="0.45" fill="none" />
             </g>
             <!-- Segment 2: 03 Cochin -> 04 Coimbatore -->
             <g id="segment-2">
-              <path id="seg-2-glow" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-opacity="0.22" fill="none" class="hidden" />
-              <path id="seg-2-tube" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="url(#activeTrackGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="10 8" fill="none" class="hidden" />
-              <path id="seg-2-pulse" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 14" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-2-bg" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.55" />
-              <path id="seg-2-dotted" d="M 420 235 C 513.6 235, 506.4 125, 600 125" stroke="#2b90d9" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.9" />
+              <path id="seg-2-glow" d="M 764 847 C 795 795, 835 765, 877 738" stroke="#f59e0b" stroke-width="11" stroke-linecap="round" stroke-opacity="0.45" fill="none" class="hidden" filter="url(#goldGlow)" />
+              <path id="seg-2-tube" d="M 764 847 C 795 795, 835 765, 877 738" stroke="url(#activeTrackGrad)" stroke-width="4" stroke-linecap="round" fill="none" class="hidden" />
+              <path id="seg-2-pulse" d="M 764 847 C 795 795, 835 765, 877 738" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="10 18" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-2-bg" d="M 764 847 C 795 795, 835 765, 877 738" stroke="#fde68a" stroke-width="2" stroke-opacity="0.01" fill="none" />
+              <path id="seg-2-dotted" d="M 764 847 C 795 795, 835 765, 877 738" stroke="#fde68a" stroke-width="1.5" stroke-dasharray="8 14" stroke-opacity="0.45" fill="none" />
             </g>
             <!-- Segment 3: 04 Coimbatore -> 05 Hubli -->
             <g id="segment-3">
-              <path id="seg-3-glow" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-opacity="0.22" fill="none" class="hidden" />
-              <path id="seg-3-tube" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="url(#activeTrackGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="10 8" fill="none" class="hidden" />
-              <path id="seg-3-pulse" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 14" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-3-bg" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.55" />
-              <path id="seg-3-dotted" d="M 600 125 C 693.6 125, 686.4 235, 780 235" stroke="#2b90d9" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.9" />
+              <path id="seg-3-glow" d="M 877 738 C 760 585, 735 460, 658 343" stroke="#f59e0b" stroke-width="11" stroke-linecap="round" stroke-opacity="0.45" fill="none" class="hidden" filter="url(#goldGlow)" />
+              <path id="seg-3-tube" d="M 877 738 C 760 585, 735 460, 658 343" stroke="url(#activeTrackGrad)" stroke-width="4" stroke-linecap="round" fill="none" class="hidden" />
+              <path id="seg-3-pulse" d="M 877 738 C 760 585, 735 460, 658 343" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="10 18" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-3-bg" d="M 877 738 C 760 585, 735 460, 658 343" stroke="#fde68a" stroke-width="2" stroke-opacity="0.01" fill="none" />
+              <path id="seg-3-dotted" d="M 877 738 C 760 585, 735 460, 658 343" stroke="#fde68a" stroke-width="1.5" stroke-dasharray="8 14" stroke-opacity="0.45" fill="none" />
             </g>
             <!-- Segment 4: 05 Hubli -> 06 Hyderabad -->
             <g id="segment-4">
-              <path id="seg-4-glow" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-opacity="0.22" fill="none" class="hidden" />
-              <path id="seg-4-tube" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="url(#activeTrackGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="10 8" fill="none" class="hidden" />
-              <path id="seg-4-pulse" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 14" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-4-bg" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.55" />
-              <path id="seg-4-dotted" d="M 780 235 C 868.4 235, 861.6 125, 950 125" stroke="#2b90d9" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.9" />
+              <path id="seg-4-glow" d="M 658 343 C 770 195, 895 155, 1066 190" stroke="#f59e0b" stroke-width="11" stroke-linecap="round" stroke-opacity="0.45" fill="none" class="hidden" filter="url(#goldGlow)" />
+              <path id="seg-4-tube" d="M 658 343 C 770 195, 895 155, 1066 190" stroke="url(#activeTrackGrad)" stroke-width="4" stroke-linecap="round" fill="none" class="hidden" />
+              <path id="seg-4-pulse" d="M 658 343 C 770 195, 895 155, 1066 190" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="10 18" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-4-bg" d="M 658 343 C 770 195, 895 155, 1066 190" stroke="#fde68a" stroke-width="2" stroke-opacity="0.01" fill="none" />
+              <path id="seg-4-dotted" d="M 658 343 C 770 195, 895 155, 1066 190" stroke="#fde68a" stroke-width="1.5" stroke-dasharray="8 14" stroke-opacity="0.45" fill="none" />
             </g>
             <!-- Segment 5: 06 Hyderabad -> 07 Vijayawada -->
             <g id="segment-5">
-              <path id="seg-5-glow" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-opacity="0.22" fill="none" class="hidden" />
-              <path id="seg-5-tube" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="url(#activeTrackGrad)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="10 8" fill="none" class="hidden" />
-              <path id="seg-5-pulse" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 14" fill="none" class="pipeline-flow-fast hidden" />
-              <path id="seg-5-bg" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.55" />
-              <path id="seg-5-dotted" d="M 950 125 C 1038.4 125, 1031.6 235, 1120 235" stroke="#2b90d9" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" fill="none" opacity="0.9" />
+              <path id="seg-5-glow" d="M 1066 190 C 1165 205, 1255 215, 1336 255" stroke="#f59e0b" stroke-width="11" stroke-linecap="round" stroke-opacity="0.45" fill="none" class="hidden" filter="url(#goldGlow)" />
+              <path id="seg-5-tube" d="M 1066 190 C 1165 205, 1255 215, 1336 255" stroke="url(#activeTrackGrad)" stroke-width="4" stroke-linecap="round" fill="none" class="hidden" />
+              <path id="seg-5-pulse" d="M 1066 190 C 1165 205, 1255 215, 1336 255" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="10 18" fill="none" class="pipeline-flow-fast hidden" />
+              <path id="seg-5-bg" d="M 1066 190 C 1165 205, 1255 215, 1336 255" stroke="#fde68a" stroke-width="2" stroke-opacity="0.01" fill="none" />
+              <path id="seg-5-dotted" d="M 1066 190 C 1165 205, 1255 215, 1336 255" stroke="#fde68a" stroke-width="1.5" stroke-dasharray="8 14" stroke-opacity="0.45" fill="none" />
             </g>
 
-            <!-- Traveling Energy Tracer Orb -->
+            <!-- Traveling Golden Energy Tracer Orb -->
             <g id="tracer-group" class="pointer-events-none">
-              <circle id="tracer-glow" r="18" fill="#38bdf8" opacity="0.5" class="hidden" />
-              <circle id="tracer-orb" r="9" fill="#4338ca" stroke="#ffffff" stroke-width="2.5" class="hidden" />
-              <circle id="tracer-core" r="4" fill="#ffffff" class="hidden" />
+              <circle id="tracer-glow" r="24" fill="#fbbf24" opacity="0.65" class="hidden" filter="url(#goldGlow)" />
+              <circle id="tracer-orb" r="10" fill="#f59e0b" stroke="#fef9c3" stroke-width="3" class="hidden" />
+              <circle id="tracer-core" r="4.5" fill="#ffffff" class="hidden" />
             </g>
           </svg>
 
-          <!-- 7 Depot Map Territories -->
+          <!-- 7 Transparent Clickable Pin Hotspots (Pixel-locked to the purple pins) -->
           <div id="nodes-container" class="absolute inset-0 w-full h-full pointer-events-auto"></div>
         </div>
       </div>
 
-      <div class="w-full flex items-center justify-center text-[11px] text-slate-500 pb-1 z-10 flex-shrink-0">
-        Click any territory to zoom directly into its Stock, Sales & Dispatch dashboard
+      <div class="text-[10.5px] text-amber-100/85 bg-[#1b0b3f]/75 backdrop-blur-sm border border-amber-300/25 px-3 py-0.5 rounded-full absolute bottom-2 z-20 pointer-events-none">
+        Click any depot pin to zoom directly into its Stock, Sales & Dispatch dashboard
       </div>
     </div>
 
@@ -4370,22 +4374,22 @@
     let activeBeamRafId = null;
 
     const NODE_POSITIONS = [
-      { xPct: 6.67, yPct: 65.28 },
-      { xPct: 20.83, yPct: 34.72 },
-      { xPct: 35.00, yPct: 65.28 },
-      { xPct: 50.00, yPct: 34.72 },
-      { xPct: 65.00, yPct: 65.28 },
-      { xPct: 79.17, yPct: 34.72 },
-      { xPct: 93.33, yPct: 65.28 }
+      { xPct: 48.0, yPct: 48.6 }, // 01 Bangalore
+      { xPct: 65.8, yPct: 47.1 }, // 02 Chennai
+      { xPct: 38.2, yPct: 75.3 }, // 03 Cochin
+      { xPct: 43.8, yPct: 65.6 }, // 04 Coimbatore
+      { xPct: 32.9, yPct: 30.5 }, // 05 Hubli
+      { xPct: 53.3, yPct: 16.9 }, // 06 Hyderabad
+      { xPct: 66.8, yPct: 22.6 }  // 07 Vijayawada
     ];
 
     const SEGMENT_CURVES = [
-      { p0: {x: 80, y: 235}, p1: {x: 168.4, y: 235}, p2: {x: 161.6, y: 125}, p3: {x: 250, y: 125}, len: 230 },
-      { p0: {x: 250, y: 125}, p1: {x: 338.4, y: 125}, p2: {x: 331.6, y: 235}, p3: {x: 420, y: 235}, len: 230 },
-      { p0: {x: 420, y: 235}, p1: {x: 513.6, y: 235}, p2: {x: 506.4, y: 125}, p3: {x: 600, y: 125}, len: 230 },
-      { p0: {x: 600, y: 125}, p1: {x: 693.6, y: 125}, p2: {x: 686.4, y: 235}, p3: {x: 780, y: 235}, len: 230 },
-      { p0: {x: 780, y: 235}, p1: {x: 868.4, y: 235}, p2: {x: 861.6, y: 125}, p3: {x: 950, y: 125}, len: 230 },
-      { p0: {x: 950, y: 125}, p1: {x: 1038.4, y: 125}, p2: {x: 1031.6, y: 235}, p3: {x: 1120, y: 235}, len: 230 }
+      { p0: {x: 960, y: 547}, p1: {x: 1090, y: 555}, p2: {x: 1185, y: 560}, p3: {x: 1317, y: 530}, len: 375 }, // BLR -> CHN
+      { p0: {x: 1317, y: 530}, p1: {x: 1225, y: 695}, p2: {x: 985, y: 785}, p3: {x: 764, y: 847}, len: 685 }, // CHN -> COK
+      { p0: {x: 764, y: 847}, p1: {x: 795, y: 795}, p2: {x: 835, y: 765}, p3: {x: 877, y: 738}, len: 165 },   // COK -> CBE
+      { p0: {x: 877, y: 738}, p1: {x: 760, y: 585}, p2: {x: 735, y: 460}, p3: {x: 658, y: 343}, len: 470 },   // CBE -> HBX
+      { p0: {x: 658, y: 343}, p1: {x: 770, y: 195}, p2: {x: 895, y: 155}, p3: {x: 1066, y: 190}, len: 485 },  // HBX -> HYD
+      { p0: {x: 1066, y: 190}, p1: {x: 1165, y: 205}, p2: {x: 1255, y: 215}, p3: {x: 1336, y: 255}, len: 290 } // HYD -> VGA
     ];
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -4518,27 +4522,23 @@
       DEPOTS_DATA.forEach((depot, idx) => {
         const pos = NODE_POSITIONS[idx];
         const shortName = depot.name.replace(' New DC', '');
-        const numStr = `0${depot.id}`;
         const nodeWrapper = document.createElement('div');
-        nodeWrapper.className = 'absolute flex flex-col items-center justify-center cursor-pointer group';
+        nodeWrapper.className = 'absolute cursor-pointer group z-10';
         nodeWrapper.style.left = `${pos.xPct}%`;
         nodeWrapper.style.top = `${pos.yPct}%`;
         nodeWrapper.style.transform = 'translate(-50%, -50%)';
+        nodeWrapper.title = `Click to open ${shortName} (${depot.currUtil.total}% Util | ₹${(depot.salesAmountLakhs / 100).toFixed(2)} Cr)`;
         nodeWrapper.onclick = (e) => {
           e.stopPropagation();
           currentDepotIndex = idx;
           openDepotView(idx);
         };
         nodeWrapper.innerHTML = `
-          <div id="node-ring-${idx}" class="hidden pointer-events-none"></div>
-          <div id="node-circle-${idx}" class="relative w-28 h-28 rounded-full bg-white border-2 border-dashed border-slate-300 flex flex-col items-center justify-center shadow-sm transition-all duration-500 hover:scale-105">
-            <span id="node-tag-${idx}" class="text-[10px] font-bold uppercase tracking-widest text-slate-400 leading-none mb-0.5">DEPOT</span>
-            <span id="node-num-${idx}" class="text-3xl font-black font-display text-slate-800 leading-none">${numStr}</span>
-            <span id="node-badge-${idx}" class="mt-1.5 text-[10.5px] font-bold font-mono px-2.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 shadow-sm">${depot.currUtil.total}% Util</span>
-          </div>
-          <div class="mt-2 flex flex-col items-center text-center pointer-events-none">
-            <span id="node-label-${idx}" class="text-sm font-display font-extrabold text-slate-800 leading-tight">${shortName}</span>
-            <span class="text-xs font-mono font-bold text-emerald-700 leading-tight mt-0.5">₹${(depot.salesAmountLakhs / 100).toFixed(2)} Cr Sales</span>
+          <div id="node-circle-${idx}" class="relative w-12 h-12 rounded-full flex items-center justify-center">
+            <span id="node-ring-${idx}" class="absolute inset-0 rounded-full border-2 border-amber-300 opacity-0 pointer-events-none"></span>
+            <span id="node-badge-${idx}" class="absolute left-1/2 -translate-x-1/2 top-[110%] whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold bg-[#1b0b3f]/90 text-amber-200 border border-amber-300/60 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+              ${depot.currUtil.total}% • ₹${(depot.salesAmountLakhs / 100).toFixed(1)}Cr
+            </span>
           </div>
         `;
         container.appendChild(nodeWrapper);
@@ -4552,31 +4552,18 @@
         targetEl.innerText = `0${DEPOTS_DATA[currentDepotIndex].id} ${DEPOTS_DATA[currentDepotIndex].name.replace(' New DC', '')}`;
       }
       DEPOTS_DATA.forEach((d, idx) => {
-        const circle = document.getElementById(`node-circle-${idx}`);
-        const tag = document.getElementById(`node-tag-${idx}`);
-        const num = document.getElementById(`node-num-${idx}`);
+        const ring = document.getElementById(`node-ring-${idx}`);
         const badge = document.getElementById(`node-badge-${idx}`);
-        const label = document.getElementById(`node-label-${idx}`);
         const isCurrent = idx === currentDepotIndex;
-        if (!circle) return;
+        if (!ring || !badge) return;
         if (isCurrent) {
-          circle.className = 'relative w-32 h-32 rounded-full bg-gradient-to-br from-sky-400 via-teal-500 to-purple-700 border-4 border-sky-200/90 flex flex-col items-center justify-center shadow-2xl transition-all duration-500 scale-105 z-20';
-          if (tag) tag.className = 'text-[10.5px] font-bold uppercase tracking-widest text-white/90 leading-none mb-0.5';
-          if (num) num.className = 'text-4xl font-black font-display text-white leading-none drop-shadow';
-          if (badge) {
-            badge.className = 'mt-1.5 text-[11px] font-extrabold font-mono px-2.5 py-0.5 rounded-full bg-slate-900/75 text-white shadow-sm';
-            badge.innerText = `${d.currUtil.total}% Util`;
-          }
-          if (label) label.className = 'text-sm font-display font-black text-sky-700 leading-tight';
+          ring.className = 'absolute inset-0 rounded-full border-[3px] border-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.95)] animate-ping opacity-80 pointer-events-none';
+          badge.className = 'absolute left-1/2 -translate-x-1/2 top-[110%] whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-black bg-[#1b0b3f]/95 text-amber-200 border border-amber-300 shadow-xl opacity-100 transition-opacity pointer-events-none';
+          badge.innerText = `0${d.id} ${d.name.replace(' New DC', '')} • ${d.currUtil.total}% • ₹${(d.salesAmountLakhs / 100).toFixed(1)}Cr`;
         } else {
-          circle.className = 'relative w-28 h-28 rounded-full bg-white border-2 border-dashed border-slate-300 flex flex-col items-center justify-center shadow-sm transition-all duration-500 hover:scale-105';
-          if (tag) tag.className = 'text-[10px] font-bold uppercase tracking-widest text-slate-400 leading-none mb-0.5';
-          if (num) num.className = 'text-3xl font-black font-display text-slate-800 leading-none';
-          if (badge) {
-            badge.className = 'mt-1.5 text-[10.5px] font-bold font-mono px-2.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 shadow-sm';
-            badge.innerText = `${d.currUtil.total}% Util`;
-          }
-          if (label) label.className = 'text-sm font-display font-extrabold text-slate-800 leading-tight';
+          ring.className = 'absolute inset-0 rounded-full border-2 border-amber-300/60 opacity-0 group-hover:opacity-90 transition-opacity pointer-events-none';
+          badge.className = 'absolute left-1/2 -translate-x-1/2 top-[110%] whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold bg-[#1b0b3f]/90 text-amber-200 border border-amber-300/60 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none';
+          badge.innerText = `${d.currUtil.total}% • ₹${(d.salesAmountLakhs / 100).toFixed(1)}Cr`;
         }
       });
       updateTimelineSegments();
