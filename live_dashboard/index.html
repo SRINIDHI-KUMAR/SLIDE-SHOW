@@ -3820,7 +3820,7 @@
       document.getElementById('col1-pie-title').innerText = isOverall ? 'South WH Utilization Pie' : `${shortName} Utilization Pie`;
       document.getElementById('col1-pie-sub').innerText = `Combined: ${co.total}%`;
       document.getElementById('col1-pie-body').innerHTML = `
-        <div class="relative w-28 h-28 flex-shrink-0 flex items-center justify-center">
+        <div class="relative w-24 h-24 flex-shrink-0 flex items-center justify-center">
           <svg viewBox="0 0 110 110" class="w-full h-full -rotate-90">
             <circle cx="55" cy="55" r="42" fill="none" stroke="#ede9fe" stroke-width="18" />
             <circle cx="55" cy="55" r="42" fill="none" stroke="#5b21b6" stroke-width="18"
@@ -3829,72 +3829,61 @@
               stroke-dasharray="${sitLen.toFixed(1)} ${circPie}" stroke-dashoffset="${(-currLen).toFixed(1)}" />
           </svg>
           <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-            <span class="text-sm font-black text-purple-950 font-mono">${co.total}%</span>
-            <span class="text-[9px] font-bold text-slate-500 uppercase">Combined</span>
+            <span class="text-xs font-black text-purple-950 font-mono">${co.total}%</span>
+            <span class="text-[8px] font-bold text-slate-500 uppercase">Comb</span>
           </div>
         </div>
-        <div class="flex-1 flex flex-col gap-1.5 text-xs font-mono">
+        <div class="flex-1 grid grid-cols-2 gap-1 text-[11px] font-mono">
           <div class="flex items-center justify-between bg-purple-50 px-2 py-1 rounded border border-purple-200">
-            <span class="flex items-center gap-1.5 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-purple-800"></span>Current</span>
+            <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2 h-2 rounded-sm bg-purple-800"></span>Curr</span>
             <b class="text-purple-950 font-black">${cu.total}%</b>
           </div>
           <div class="flex items-center justify-between bg-fuchsia-50 px-2 py-1 rounded border border-fuchsia-200">
-            <span class="flex items-center gap-1.5 font-sans font-bold text-slate-800"><span class="w-2.5 h-2.5 rounded-sm bg-purple-500"></span>SIT</span>
+            <span class="flex items-center gap-1 font-sans font-bold text-slate-800"><span class="w-2 h-2 rounded-sm bg-purple-500"></span>SIT</span>
             <b class="text-purple-900 font-black">${su.total}%</b>
           </div>
+          <div class="flex items-center justify-between bg-indigo-50 px-2 py-1 rounded border border-indigo-200">
+            <span class="font-sans font-bold text-indigo-900">REF</span>
+            <b class="text-indigo-950 font-black">${cu.ref}%</b>
+          </div>
           <div class="flex items-center justify-between bg-slate-50 px-2 py-1 rounded border border-slate-200">
-            <span class="flex items-center gap-1.5 font-sans font-bold text-slate-700"><span class="w-2.5 h-2.5 rounded-sm bg-purple-100 border border-purple-300"></span>Available</span>
+            <span class="font-sans font-bold text-slate-700">Free</span>
             <b class="text-slate-800 font-black">${freePct}%</b>
           </div>
         </div>`;
 
-      const sortedCh = [...(data.channels || [])].sort((a, b) => b.salesLakhs - a.salesLakhs);
-      const sortedAsm = [...(data.asms || [])].sort((a, b) => b.salesLakhs - a.salesLakhs);
-
-      // Column 2: Sales Details (All RD Channels + ASM Sales, DESCENDING)
+      // Column 2: BSM-wise Sales (DESCENDING)
+      const sortedBsms = [...(data.bsms || [])].sort((a, b) => b.salesLakhs - a.salesLakhs).slice(0, 8);
+      const topBsm = sortedBsms[0] ? sortedBsms[0].name : topCh;
       document.getElementById('col2-title').innerText = isOverall ? '2. SALES DETAILS' : `2. SALES – ${shortName.toUpperCase()}`;
       document.getElementById('col2-ach-badge').innerText = `${achPct}% Ach`;
       document.getElementById('kpi-sales-amt').innerText = amtStr;
       document.getElementById('kpi-sales-ach').innerText = `Target Ach: ${achPct}%`;
       document.getElementById('kpi-billed-cases').innerText = `${billedTot.toLocaleString()} Cases`;
-      document.getElementById('kpi-top-channel').innerText = topCh;
+      document.getElementById('kpi-top-channel').innerText = topBsm;
+
+      const BSM_COLORS = ['bg-purple-800 text-white', 'bg-indigo-700 text-white', 'bg-fuchsia-700 text-white', 'bg-violet-700 text-white', 'bg-sky-700 text-white', 'bg-emerald-700 text-white', 'bg-amber-600 text-white', 'bg-rose-700 text-white'];
+      document.getElementById('col2-bsm-table').innerHTML = sortedBsms.map((b, idx) => {
+        const sh = data.salesAmountLakhs > 0 ? ((b.salesLakhs / data.salesAmountLakhs) * 100).toFixed(1) : '0.0';
+        const pillCls = BSM_COLORS[idx % BSM_COLORS.length];
+        return `
+          <div class="px-2.5 py-1 hover:bg-purple-50/70 flex flex-col justify-center">
+            <div class="grid grid-cols-12 items-center">
+              <div class="col-span-4 font-sans flex items-center min-w-0">
+                <span class="px-2 py-0.5 rounded text-[10.5px] font-extrabold ${pillCls} truncate">${b.name}</span>
+              </div>
+              <div class="col-span-3 text-right font-black text-purple-950 text-[13px]">${fmtCr(b.salesLakhs)}</div>
+              <div class="col-span-3 text-right font-bold text-slate-700 text-[12.5px]">${b.billed.toLocaleString()}</div>
+              <div class="col-span-2 text-right font-black text-emerald-700 text-[12.5px]">${sh}%</div>
+            </div>
+            <div class="w-full h-1.5 bg-purple-100 rounded-full overflow-hidden mt-1">
+              <div class="h-full bg-gradient-to-r from-purple-700 to-fuchsia-500 rounded-full" style="width:${Math.min(100, parseFloat(sh))}%"></div>
+            </div>
+          </div>`;
+      }).join('');
 
       const EXCLUDED_RD_CHANNELS = new Set(['East Branch', 'West Branch', 'Staff Sales', 'Staff Sale']);
       const visibleChannels = (data.channels || []).filter(c => !EXCLUDED_RD_CHANNELS.has(c.name));
-      const chMap = {};
-      visibleChannels.forEach(c => { chMap[c.name] = c; });
-      const allChannelNames = isOverall
-        ? Array.from(new Set([...visibleChannels.map(c => c.name), 'TT', 'MT', 'E Com', 'AFH', 'CSD']))
-        : visibleChannels.map(c => c.name);
-      const chRows = allChannelNames
-        .map(n => chMap[n] || { name: n, salesLakhs: 0, billed: 0 })
-        .sort((a, b) => b.salesLakhs - a.salesLakhs)
-        .slice(0, 8);
-
-      document.getElementById('col2-channel-table').innerHTML = chRows.map(c => {
-        const sh = data.salesAmountLakhs > 0 ? ((c.salesLakhs / data.salesAmountLakhs) * 100).toFixed(1) : '0.0';
-        const pillCls = RD_CHANNEL_COLORS[c.name] || 'bg-purple-700 text-white';
-        return `
-          <div class="grid grid-cols-12 py-0.5 px-2.5 items-center hover:bg-purple-50/70">
-            <div class="col-span-5 font-sans flex items-center gap-1.5 min-w-0">
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${pillCls} truncate">${c.name}</span>
-            </div>
-            <div class="col-span-3 text-right font-black text-purple-950 text-[12.5px]">${fmtCr(c.salesLakhs)}</div>
-            <div class="col-span-2 text-right font-bold text-slate-700">${c.billed.toLocaleString()}</div>
-            <div class="col-span-2 text-right font-black text-emerald-700">${sh}%</div>
-          </div>`;
-      }).join('');
-
-      document.getElementById('col2-asm-table').innerHTML = sortedAsm.slice(0, 7).map(a => {
-        const sh = data.salesAmountLakhs > 0 ? ((a.salesLakhs / data.salesAmountLakhs) * 100).toFixed(1) : '0.0';
-        return `
-          <div class="grid grid-cols-12 py-0.5 px-2.5 items-center hover:bg-purple-50/70">
-            <div class="col-span-5 font-sans font-bold text-slate-800 truncate" title="${a.name}">${a.name}</div>
-            <div class="col-span-3 text-right font-black text-purple-950 text-[12.5px]">${fmtCr(a.salesLakhs)}</div>
-            <div class="col-span-2 text-right font-bold text-slate-700">${a.billed.toLocaleString()}</div>
-            <div class="col-span-2 text-right font-black text-purple-700">${sh}%</div>
-          </div>`;
-      }).join('');
 
       // Column 3: Dispatch, Prev 3 Days Pending & Cancellation Details (DESCENDING)
       document.getElementById('col3-title').innerText = isOverall ? '3. DISPATCH & CANCELLATIONS' : `3. DISPATCH – ${shortName.toUpperCase()}`;
