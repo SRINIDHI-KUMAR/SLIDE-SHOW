@@ -30,7 +30,7 @@ from sap_sales_eway_dumper import SAPSalesEwayDumper
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TRACKER_XLSB = os.path.join(BASE_DIR, "Dispatch working tracker_South.xlsb")
-DUMPS_DIR = BASE_DIR
+DUMPS_DIR = os.path.join(BASE_DIR, "sap_dumps")
 ALL_INDIA_DIR = os.path.join(BASE_DIR, "all_india_mail")
 STATUS_JSON = os.path.join(BASE_DIR, "refresh_status.json")
 MASTER_ALERT_JSON = os.path.join(BASE_DIR, "missing_masters_alert.json")

@@ -54,10 +54,10 @@ def check_files():
     missing = [f for f in req if not os.path.exists(os.path.join(BASE_DIR, f))]
     record("Project Files", len(missing) == 0, "All required files present" if not missing else f"Missing: {missing}")
 
-    for folder in ["all_india_mail", "backups", "logs"]:
+    for folder in ["sap_dumps", "all_india_mail", "backups", "logs"]:
         p = os.path.join(BASE_DIR, folder)
         os.makedirs(p, exist_ok=True)
-    record("Working Folders", True, "all_india_mail, backups, logs ready (dumps save directly in SLIDE-SHOW folder)")
+    record("Working Folders", True, "sap_dumps, all_india_mail, backups, logs ready")
 
 
 def check_excel_com():

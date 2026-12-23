@@ -31,7 +31,7 @@ class SAPAuthenticationError(RuntimeError):
 # CONFIGURATION
 # ---------------------------------------------------------------------------
 DEFAULT_SYSTEM_NAME = ""  # Leave blank to attach to the primary active SAP session
-DEFAULT_EXPORT_DIR = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_EXPORT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sap_dumps")
 
 SALES_DUMP_FILENAME = "sales_{date_dot}.xls"
 EWAY_DUMP_FILENAME = "ewaydump_{date_dot}.XLSX"
