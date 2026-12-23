@@ -16,6 +16,7 @@ import os
 import sys
 import time
 import shutil
+import threading
 import datetime
 import ctypes
 from ctypes import wintypes
@@ -283,7 +284,7 @@ class SAPSalesEwayDumper:
             pass
 
     def handle_sap_security_popup(self, action="allow"):
-        """Auto-clicks 'Allow' on native SAP GUI Security dialogs."""
+        """Auto-clicks 'Allow' on native SAP GUI Security dialogs (works even if Deny has focus)."""
         user32 = ctypes.windll.user32
         EnumWindowsProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
         EnumChildProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
@@ -295,7 +296,7 @@ class SAPSalesEwayDumper:
                 if length > 0:
                     buf = ctypes.create_unicode_buffer(length + 1)
                     user32.GetWindowTextW(hwnd, buf, length + 1)
-                    if "SAP GUI Security" in buf.value:
+                    if "sap gui security" in buf.value.lower():
                         found["hwnd"] = hwnd
                         return False
             return True
@@ -314,20 +315,54 @@ class SAPSalesEwayDumper:
                 txt_buf = ctypes.create_unicode_buffer(128)
                 user32.GetWindowTextW(ch, txt_buf, 128)
                 txt = txt_buf.value.replace("&", "").strip().lower()
-                if want_allow and ("allow" in txt or "yes" in txt or "ok" in txt):
+                if want_allow and txt in ("allow", "yes", "ok"):
                     target_btn["hwnd"] = ch
                     return False
-                if not want_allow and "deny" in txt:
+                if not want_allow and txt == "deny":
                     target_btn["hwnd"] = ch
                     return False
             return True
 
         user32.EnumChildWindows(found["hwnd"], EnumChildProc(enum_child), 0)
         if target_btn["hwnd"]:
-            user32.SendMessageW(target_btn["hwnd"], 0x00F5, 0, 0)  # BM_CLICK
+            try:
+                user32.SetForegroundWindow(found["hwnd"])
+            except Exception:
+                pass
+            user32.PostMessageW(target_btn["hwnd"], 0x00F5, 0, 0)  # BM_CLICK (non-blocking)
+            time.sleep(0.25)
+            # Fallback: if dialog is still open, send WM_COMMAND with Allow control ID
+            if user32.IsWindowVisibleW(found["hwnd"]):
+                try:
+                    ctrl_id = user32.GetDlgCtrlID(target_btn["hwnd"])
+                    user32.PostMessageW(found["hwnd"], 0x0111, ctrl_id, target_btn["hwnd"])
+                except Exception:
+                    pass
             self.log(f"Auto-clicked '{action.upper()}' on SAP GUI Security popup.")
             return True
         return False
+
+    def _start_security_watcher(self, stop_event):
+        """
+        Starts a background thread that clicks 'Allow' on SAP GUI Security popups
+        WHILE blocking COM calls like btn[11].press() are waiting for user approval.
+        """
+        def _watch():
+            clicks = 0
+            while not stop_event.is_set():
+                try:
+                    if self.handle_sap_security_popup("allow"):
+                        clicks += 1
+                        self.log(f"[Watcher] Auto-allowed SAP GUI Security popup #{clicks}.")
+                        time.sleep(0.8)
+                        continue
+                except Exception:
+                    pass
+                stop_event.wait(0.35)
+
+        t = threading.Thread(target=_watch, daemon=True)
+        t.start()
+        return t
 
     def auto_allow_security_popups(self, target_path=None, max_wait_sec=20):
         """
@@ -375,17 +410,22 @@ class SAPSalesEwayDumper:
         session.findById("wnd[1]").sendVKey(0)
         time.sleep(1.5)
 
-        # Enter Directory & Filename (Replace button btn[11], fallback btn[0])
-        session.findById("wnd[1]/usr/ctxtDY_PATH").text = directory
-        session.findById("wnd[1]/usr/ctxtDY_FILENAME").text = filename
+        # Start background watcher BEFORE pressing Save so blocking COM call gets auto-allowed
+        stop_ev = threading.Event()
+        watcher = self._start_security_watcher(stop_ev)
         try:
-            session.findById("wnd[1]/tbar[0]/btn[11]").press()
-        except Exception:
-            session.findById("wnd[1]/tbar[0]/btn[0]").press()
-        time.sleep(1.0)
-
-        # Auto-click Allow on back-to-back SAP GUI Security popups (Allow -> Allow)
-        self.auto_allow_security_popups(target_path=target_path, max_wait_sec=20)
+            # Enter Directory & Filename (Replace button btn[11], fallback btn[0])
+            session.findById("wnd[1]/usr/ctxtDY_PATH").text = directory
+            session.findById("wnd[1]/usr/ctxtDY_FILENAME").text = filename
+            try:
+                session.findById("wnd[1]/tbar[0]/btn[11]").press()
+            except Exception:
+                session.findById("wnd[1]/tbar[0]/btn[0]").press()
+            time.sleep(1.0)
+            self.auto_allow_security_popups(target_path=target_path, max_wait_sec=15)
+        finally:
+            stop_ev.set()
+            watcher.join(timeout=2)
 
         if not os.path.exists(target_path) or os.path.getsize(target_path) == 0:
             raise RuntimeError(f"SAP export failed or created empty file: {target_path}")
@@ -504,23 +544,29 @@ class SAPSalesEwayDumper:
         shell.selectContextMenuItem("&XXL")
         time.sleep(2.0)
 
-        # Handle SAP XXL Export dialog (set Directory & Filename)
-        for _ in range(3):
-            try:
-                session.findById("wnd[1]/usr/ctxtDY_PATH").text = staged_dir
-                session.findById("wnd[1]/usr/ctxtDY_FILENAME").text = staged_name
-                session.findById("wnd[1]/tbar[0]/btn[11]").press()
-                break
-            except Exception:
+        # Start background watcher BEFORE pressing Save so blocking COM call gets auto-allowed
+        stop_ev = threading.Event()
+        watcher = self._start_security_watcher(stop_ev)
+        try:
+            for _ in range(3):
                 try:
-                    session.findById("wnd[1]/tbar[0]/btn[0]").press()
-                    time.sleep(1.0)
+                    session.findById("wnd[1]/usr/ctxtDY_PATH").text = staged_dir
+                    session.findById("wnd[1]/usr/ctxtDY_FILENAME").text = staged_name
+                    session.findById("wnd[1]/tbar[0]/btn[11]").press()
+                    break
                 except Exception:
-                    time.sleep(1.0)
+                    try:
+                        session.findById("wnd[1]/tbar[0]/btn[0]").press()
+                        time.sleep(1.0)
+                    except Exception:
+                        time.sleep(1.0)
 
-        time.sleep(1.5)
-        # Auto-click Allow on both back-to-back SAP GUI Security popups (Allow -> Allow)
-        self.auto_allow_security_popups(target_path=staged_path, max_wait_sec=25)
+            time.sleep(1.5)
+            # Auto-click Allow on both back-to-back SAP GUI Security popups (Allow -> Allow)
+            self.auto_allow_security_popups(target_path=staged_path, max_wait_sec=20)
+        finally:
+            stop_ev.set()
+            watcher.join(timeout=2)
 
         # SAP XXL auto-opens Excel when done; close it cleanly so pipeline can validate it
         time.sleep(2.0)
