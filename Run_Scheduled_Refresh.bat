@@ -10,7 +10,6 @@ python mondelez_live_pipeline.py --schedule %SCHED% --no-dialog >> "logs\schedul
 set "RC=%ERRORLEVEL%"
 
 if %RC% EQU 0 (
-    copy /Y "index.html" "live_dashboard\index.html" >nul 2>&1
     echo [%DATE% %TIME%] Scheduled refresh %SCHED% finished cleanly. >> "logs\scheduler.log"
 ) else (
     echo [%DATE% %TIME%] Scheduled refresh %SCHED% FAILED with exit code %RC%. Prior data retained. >> "logs\scheduler.log"

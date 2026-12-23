@@ -31,8 +31,6 @@ if %PIPELINE_RC% NEQ 0 (
     exit /b %PIPELINE_RC%
 )
 
-copy /Y "index.html" "live_dashboard\index.html" >nul 2>&1
-
 REM Start local web server on port 8090 if not already listening
 netstat -ano | findstr ":8090 " | findstr "LISTENING" >nul
 if %ERRORLEVEL% NEQ 0 (

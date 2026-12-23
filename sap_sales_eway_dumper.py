@@ -31,7 +31,7 @@ class SAPAuthenticationError(RuntimeError):
 # CONFIGURATION
 # ---------------------------------------------------------------------------
 DEFAULT_SYSTEM_NAME = ""  # Leave blank to attach to the primary active SAP session
-DEFAULT_EXPORT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sap_dumps")
+DEFAULT_EXPORT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 SALES_DUMP_FILENAME = "sales_{date_dot}.xls"
 EWAY_DUMP_FILENAME = "ewaydump_{date_dot}.XLSX"
@@ -780,7 +780,7 @@ class SAPSalesEwayDumper:
         import openpyxl
 
         if not tracker_xlsx_path or not os.path.exists(tracker_xlsx_path):
-            self.log("Tracker .xlsx not specified; skipping append step (dumps saved in sap_dumps/).", "INFO")
+            self.log("Tracker .xlsx not specified; skipping append step (dumps saved in project folder).", "INFO")
             return
 
         # Parse EWB Dump (Invoice document No. -> EWB No, EWB Date)
