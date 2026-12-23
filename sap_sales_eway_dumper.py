@@ -181,7 +181,11 @@ class SAPSalesEwayDumper:
     def _staging_path(self, target_path):
         staging_dir = os.path.join(os.path.dirname(target_path), "_staging")
         os.makedirs(staging_dir, exist_ok=True)
-        return os.path.join(staging_dir, os.path.basename(target_path))
+        # Unique timestamped filename prevents SAP 'Access denied sy-subrc: 15'
+        # when an earlier Excel/OneDrive lock still holds the previous staged file.
+        stem, ext = os.path.splitext(os.path.basename(target_path))
+        ts = datetime.datetime.now().strftime("%H%M%S")
+        return os.path.join(staging_dir, f"{stem}_{ts}{ext}")
 
     def validate_sales_export(self, filepath):
         """Validate SAP YOTC_IN_PRICE tab-delimited export before committing."""
