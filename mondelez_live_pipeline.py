@@ -680,26 +680,53 @@ class MondelezLivePipeline:
         self.dumper.close_excel_if_open(TRACKER_XLSB)
 
         import time
+        import tempfile
         import pythoncom
         import win32com.client
         pythoncom.CoInitialize()
 
+        # Remove Windows Mark-of-the-Web (Zone.Identifier) if downloaded from GitHub ZIP
+        for target_f in (TRACKER_XLSB,):
+            try:
+                ads = target_f + ":Zone.Identifier"
+                if os.path.exists(ads):
+                    os.remove(ads)
+            except Exception:
+                pass
+
+        # Work on a LOCAL temp copy OUTSIDE OneDrive so OneDrive sync / AutoSave / Protected View
+        # can NEVER block Excel COM from opening Dispatch working tracker_South.xlsb!
+        work_dir = os.path.join(tempfile.gettempdir(), "mdlz_tracker_work")
+        os.makedirs(work_dir, exist_ok=True)
+        work_xlsb = os.path.join(work_dir, os.path.basename(TRACKER_XLSB))
+        self.dumper.close_excel_if_open(TRACKER_XLSB)
+        self.dumper.close_excel_if_open(work_xlsb)
+        shutil.copy2(TRACKER_XLSB, work_xlsb)
+        try:
+            ads = work_xlsb + ":Zone.Identifier"
+            if os.path.exists(ads):
+                os.remove(ads)
+        except Exception:
+            pass
+        self.log(f"Working on local temp copy (bypassing OneDrive lock): {work_xlsb}", "INFO")
+
         xl = win32com.client.DispatchEx("Excel.Application")
         xl.Visible = False
         xl.DisplayAlerts = False
+        xl.AutomationSecurity = 3  # msoAutomationSecurityForceDisable (no macro popup blocking COM)
         wb = None
+        saved_ok = False
 
         try:
             last_open_err = None
             for attempt in range(3):
                 try:
-                    self.dumper.close_excel_if_open(TRACKER_XLSB)
-                    wb = xl.Workbooks.Open(os.path.abspath(TRACKER_XLSB))
+                    wb = xl.Workbooks.Open(os.path.abspath(work_xlsb), UpdateLinks=0, ReadOnly=False)
                     break
                 except Exception as ex:
                     last_open_err = ex
-                    self.log(f"Workbook open attempt {attempt + 1}/3 busy (OneDrive/Excel lock): {ex}", "WARN")
-                    time.sleep(2.5)
+                    self.log(f"Local temp workbook open attempt {attempt + 1}/3: {ex}", "WARN")
+                    time.sleep(2.0)
             if wb is None:
                 raise last_open_err
 
@@ -862,7 +889,8 @@ class MondelezLivePipeline:
                 xl.Calculate()
 
             wb.Save()
-            self.log("Saved Dispatch working tracker_South.xlsb cleanly.", "SUCCESS")
+            saved_ok = True
+            self.log("Saved local working copy cleanly.", "SUCCESS")
         finally:
             if wb is not None:
                 try:
@@ -873,6 +901,26 @@ class MondelezLivePipeline:
                 xl.Quit()
             except Exception:
                 pass
+
+        # Atomically copy the updated local working copy back to TRACKER_XLSB
+        if saved_ok:
+            last_copy_err = None
+            for attempt in range(5):
+                self.dumper.close_excel_if_open(TRACKER_XLSB)
+                try:
+                    shutil.copy2(work_xlsb, TRACKER_XLSB)
+                    self.log("Updated Dispatch working tracker_South.xlsb cleanly (OneDrive-safe).", "SUCCESS")
+                    last_copy_err = None
+                    break
+                except PermissionError as pe:
+                    last_copy_err = pe
+                    self.log(f"Target workbook busy during copy-back ({attempt + 1}/5), retrying...", "WARN")
+                    time.sleep(2.0)
+            if last_copy_err is not None:
+                fallback_out = os.path.join(BASE_DIR, f"Dispatch working tracker_South_UPDATED_{ts_bk}.xlsb")
+                shutil.copy2(work_xlsb, fallback_out)
+                self.log(f"Target workbook was still open in Excel! Saved updated file to: {os.path.basename(fallback_out)}", "WARN")
+                raise RuntimeError(f"Close Dispatch working tracker_South.xlsb in Excel and re-run. Updated copy saved as {os.path.basename(fallback_out)}.") from last_copy_err
 
     def _sync_pallet_and_sit_tables(self, wb, xl):
         """
