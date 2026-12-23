@@ -318,7 +318,7 @@ class MondelezLivePipeline:
     def fetch_sap_sales_and_ewb(self):
         today_dot = datetime.datetime.now().strftime("%d.%m.%Y")
         sales_path = self.sales_file or os.path.join(DUMPS_DIR, f"sales_{today_dot}.xls")
-        eway_path = self.eway_file or os.path.join(DUMPS_DIR, f"eway_{today_dot}.XLSX")
+        eway_path = self.eway_file or os.path.join(DUMPS_DIR, f"ewaydump_{today_dot}.XLSX")
 
         session = None
         if not (self.sales_file and self.eway_file) and not self.simulate:
@@ -652,7 +652,7 @@ class MondelezLivePipeline:
                 self.results["warehouse_refreshed"] = True
             else:
                 self.log(f"[SIM] {self.schedule.title()}: Retaining Morning Stock, Pallet Working, SIT, and WH Summary unchanged.")
-            self.log("[SIM] Replacing 'Sales Dump' (C:O + A:B formulas), upserting 'Sales MTD' & 'Sales Base File' (B:O + P:Y formulas), updating 'EWB Dump' + 'EWB History', and recalculating XLOOKUPs.")
+            self.log("[SIM] Replacing 'Sales Dump' (C:O + A:B formulas), appending unique new rows to 'Sales Base File' (B:O, preserving existing P:Y & EWB formulas), replacing 'EWB Dump', and recalculating lookups.")
             return
 
         if not os.path.exists(TRACKER_XLSB):
@@ -703,21 +703,14 @@ class MondelezLivePipeline:
                 ws_wsp.Range(f"AI2:AI{1 + len(stock_rows)}").Formula = "=VLOOKUP(D2,'Material Master'!A:K,11,0)"
                 self.log(f"Updated WH Stock Position with {len(stock_rows)} South depot rows.", "SUCCESS")
 
-            # 2. Sales Dump + Sales MTD + Sales Base File (Phase 1: Transaction-Key Upsert)
+            # 2. Sales Dump (Replace Latest) + Sales Base File (Append Unique New Rows, Preserve P:Y & EWB Formulas)
             if sales_rows:
-                def _cell_date_str(v):
-                    if isinstance(v, (datetime.datetime, datetime.date)):
-                        return v.strftime("%d.%m.%Y")
-                    if isinstance(v, (int, float)) and v > 30000:
-                        return (datetime.datetime(1899, 12, 30) + datetime.timedelta(days=float(v))).strftime("%d.%m.%Y")
-                    return _fmt_sap_date(v) if v else ""
-
                 def _base_tx_key(inv_no, sku_code, so_no):
                     return (_norm_code(inv_no), _norm_code(sku_code), _norm_code(so_no))
 
                 # Assign deterministic occurrence index per (Inv. No, SKU Code, Sales order No)
                 # so SAP batch-split lines on the same invoice+SKU are all preserved without loss,
-                # while cumulative 10 AM -> 3 PM -> 6 PM dumps upsert 1-to-1 with zero duplicates.
+                # while cumulative 10 AM -> 3 PM -> 6 PM dumps never create duplicate rows.
                 incoming_occ = {}
                 clean_sales = []
                 skipped_invalid = 0
@@ -735,9 +728,8 @@ class MondelezLivePipeline:
                     self.log(f"Skipped {skipped_invalid} incomplete sales row(s) missing Inv. No or SKU Code.", "WARN")
 
                 dump_dates = {r[5] for _, r in clean_sales}
-                target_ym = next((f"{r[5].split('.')[1]}.{r[5].split('.')[2]}" for _, r in clean_sales if len(r[5].split(".")) == 3), None)
 
-                # 2A. Sales Dump (Temporary): clear C2:O, write C2:O, preserve A & B formulas
+                # 2A. Sales Dump (Temporary): clear previous data, paste latest dump in C:O, preserve A & B formulas
                 ws_sd = wb.Worksheets("Sales Dump")
                 sd_last = ws_sd.Cells(ws_sd.Rows.Count, 3).End(-4162).Row
                 if sd_last > 1:
@@ -747,47 +739,8 @@ class MondelezLivePipeline:
                 ws_sd.Range(f"A2:A{1 + len(sd_co)}").Formula = "=MID(C2,1,4)"
                 ws_sd.Range(f"B2:B{1 + len(sd_co)}").Formula = "=VLOOKUP(A2,'RD Master'!G:H,2,0)"
 
-                # 2B. Sales MTD (Monthly): month-rollover check + unique transaction-key upsert
-                if "Sales MTD" in [s.Name for s in wb.Worksheets]:
-                    ws_mtd = wb.Worksheets("Sales MTD")
-                    mtd_last = ws_mtd.Cells(ws_mtd.Rows.Count, 5).End(-4162).Row
-                    if mtd_last >= 2 and target_ym:
-                        first_mtd_dt = _cell_date_str(ws_mtd.Cells(2, 6).Value)
-                        parts_dt = first_mtd_dt.split(".")
-                        if len(parts_dt) == 3 and f"{parts_dt[1]}.{parts_dt[2]}" != target_ym:
-                            import csv
-                            arch_path = os.path.join(BASE_DIR, "backups", f"Sales_MTD_{parts_dt[2]}_{parts_dt[1]}.csv")
-                            existing_all = ws_mtd.Range(f"A1:O{mtd_last}").Value or ()
-                            with open(arch_path, "w", newline="", encoding="utf-8") as af:
-                                csv.writer(af).writerows(existing_all)
-                            ws_mtd.Range(f"A2:O{mtd_last}").ClearContents()
-                            mtd_last = 1
-                            self.log(f"Archived previous month Sales MTD to {os.path.basename(arch_path)} and reset for {target_ym}.", "INFO")
-
-                    mtd_idx, mtd_occ = {}, {}
-                    if mtd_last >= 2:
-                        mtd_vals = ws_mtd.Range(f"A2:O{mtd_last}").Value or ()
-                        for offset, row_v in enumerate(mtd_vals):
-                            bk = _base_tx_key(row_v[4], row_v[8], row_v[3])
-                            if bk[0] and bk[1]:
-                                occ = mtd_occ.get(bk, 0)
-                                mtd_occ[bk] = occ + 1
-                                mtd_idx[bk + (occ,)] = 2 + offset
-
-                    mtd_upd, mtd_ins = 0, []
-                    for k, r in clean_sales:
-                        if k in mtd_idx:
-                            row_num = mtd_idx[k]
-                            ws_mtd.Range(ws_mtd.Cells(row_num, 1), ws_mtd.Cells(row_num, 15)).Value = [r]
-                            mtd_upd += 1
-                        else:
-                            mtd_ins.append(r)
-                    if mtd_ins:
-                        mtd_insert = max(2, mtd_last + 1)
-                        ws_mtd.Range(ws_mtd.Cells(mtd_insert, 1), ws_mtd.Cells(mtd_insert + len(mtd_ins) - 1, 15)).Value = mtd_ins
-                    self.log(f"Sales MTD upsert: {len(mtd_ins)} inserted, {mtd_upd} updated (0 duplicates).", "SUCCESS")
-
-                # 2C. Sales Base File (Persistent Ledger): Cols B:O data + P:Y formulas, transaction-key upsert
+                # 2B. Sales Base File (Permanent Historical Master): append unique new rows in B:O;
+                #     update matching existing rows in B:O only (NEVER clear history or overwrite P:Y / EWB formulas)
                 ws_sbf = wb.Worksheets("Sales Base File")
                 sbf_last = ws_sbf.Cells(ws_sbf.Rows.Count, 5).End(-4162).Row
 
@@ -819,88 +772,68 @@ class MondelezLivePipeline:
                     insert_start = max(8, sbf_last + 1)
                     end_r = insert_start + len(sbf_ins) - 1
                     ws_sbf.Range(ws_sbf.Cells(insert_start, 2), ws_sbf.Cells(end_r, 15)).Value = sbf_ins
-                    # Preserve exact P:Y formulas for newly appended rows
-                    ws_sbf.Range(f"P{insert_start}:P{end_r}").Formula = f'=K{insert_start}/IFERROR((XLOOKUP(I{insert_start},\'Material Master\'!$Q:$Q,\'Material Master\'!$AF:$AF)),"")'
-                    ws_sbf.Range(f"Q{insert_start}:Q{end_r}").Formula = f"=L{insert_start}"
-                    ws_sbf.Range(f"R{insert_start}:R{end_r}").Formula = f"=XLOOKUP(G{insert_start},'RD Master'!A:A,'RD Master'!L:L)"
-                    ws_sbf.Range(f"S{insert_start}:S{end_r}").Formula = f"=XLOOKUP(I{insert_start},'Material Master'!A:A,'Material Master'!G:G)"
-                    ws_sbf.Range(f"T{insert_start}:T{end_r}").Formula = f"=XLOOKUP(I{insert_start},'Material Master'!A:A,'Material Master'!H:H)"
-                    ws_sbf.Range(f"U{insert_start}:U{end_r}").Formula = f"=VLOOKUP(G{insert_start},'RD Master'!A:M,13,0)"
-                    ws_sbf.Range(f"V{insert_start}:V{end_r}").Formula = f"=VLOOKUP(G{insert_start},'RD Master'!A:E,5,0)"
-                    ws_sbf.Range(f"W{insert_start}:W{end_r}").Formula = f"=XLOOKUP($E{insert_start},'EWB History'!$D:$D,'EWB History'!$L:$L)"
-                    ws_sbf.Range(f"X{insert_start}:X{end_r}").Formula = f"=XLOOKUP($E{insert_start},'EWB History'!$D:$D,'EWB History'!$M:$M)"
-                    ws_sbf.Range(f"Y{insert_start}:Y{end_r}").Formula = f'=IFERROR(IF(OR(AND(M{insert_start}<>"",ISNUMBER(--M{insert_start})),AND(N{insert_start}<>"",ISNUMBER(--N{insert_start}))),"Canceled",IF(OR(W{insert_start}="",W{insert_start}=0,X{insert_start}="",X{insert_start}=0),"Pending","Dispatched")),"Pending")'
+
+                    # Fill down existing formulas verbatim from the last historical row (Cols P:Y & any extra formula cols)
+                    # so all existing P:Y formulas and both E-way Bill lookup columns remain 100% intact.
+                    if insert_start > 8:
+                        src_r = insert_start - 1
+                        last_hdr_col = max(25, ws_sbf.Cells(7, ws_sbf.Columns.Count).End(-4159).Column)
+                        ws_sbf.Range(ws_sbf.Cells(src_r, 16), ws_sbf.Cells(end_r, last_hdr_col)).FillDown()
+                    else:
+                        ws_sbf.Range(f"P{insert_start}:P{end_r}").Formula = f'=K{insert_start}/IFERROR((XLOOKUP(I{insert_start},\'Material Master\'!$Q:$Q,\'Material Master\'!$AF:$AF)),"")'
+                        ws_sbf.Range(f"Q{insert_start}:Q{end_r}").Formula = f"=L{insert_start}"
+                        ws_sbf.Range(f"R{insert_start}:R{end_r}").Formula = f"=XLOOKUP(G{insert_start},'RD Master'!A:A,'RD Master'!L:L)"
+                        ws_sbf.Range(f"S{insert_start}:S{end_r}").Formula = f"=XLOOKUP(I{insert_start},'Material Master'!A:A,'Material Master'!G:G)"
+                        ws_sbf.Range(f"T{insert_start}:T{end_r}").Formula = f"=XLOOKUP(I{insert_start},'Material Master'!A:A,'Material Master'!H:H)"
+                        ws_sbf.Range(f"U{insert_start}:U{end_r}").Formula = f"=VLOOKUP(G{insert_start},'RD Master'!A:M,13,0)"
+                        ws_sbf.Range(f"V{insert_start}:V{end_r}").Formula = f"=VLOOKUP(G{insert_start},'RD Master'!A:E,5,0)"
+                        ws_sbf.Range(f"W{insert_start}:W{end_r}").Formula = f"=XLOOKUP($E{insert_start},'EWB Dump'!$D:$D,'EWB Dump'!$L:$L)"
+                        ws_sbf.Range(f"X{insert_start}:X{end_r}").Formula = f"=XLOOKUP($E{insert_start},'EWB Dump'!$D:$D,'EWB Dump'!$M:$M)"
+                        ws_sbf.Range(f"Y{insert_start}:Y{end_r}").Formula = f'=IFERROR(IF(OR(AND(M{insert_start}<>"",ISNUMBER(--M{insert_start})),AND(N{insert_start}<>"",ISNUMBER(--N{insert_start}))),"Canceled",IF(OR(W{insert_start}="",W{insert_start}=0,X{insert_start}="",X{insert_start}=0),"Pending","Dispatched")),"Pending")'
 
                 self.results["sales_inserted"] = len(sbf_ins)
                 self.results["sales_updated"] = sbf_upd
-                self.log(f"Sales Base File upsert: {len(sbf_ins)} inserted, {sbf_upd} updated (dates={sorted(dump_dates)}, P:Y formulas preserved).", "SUCCESS")
+                self.log(f"Sales Dump replaced ({len(clean_sales)}) | Sales Base File: {len(sbf_ins)} appended, {sbf_upd} updated (dates={sorted(dump_dates)}, existing P:Y & EWB formulas preserved).", "SUCCESS")
 
-            # 3. EWB Dump (Cols A:AA) + EWB History Upsert + Historical Pending Reconciliation
+            # 3. EWB Dump (Cols A:AA) — Replace latest (1st of month -> today); preserve Sales Base File lookup formulas
             if eway_rows:
                 ws_ewb = wb.Worksheets("EWB Dump")
                 ewb_last = ws_ewb.Cells(ws_ewb.Rows.Count, 2).End(-4162).Row
-                ewb_hdr = ws_ewb.Range("A1:AA1").Value
-
-                # Create 'EWB History' if missing and seed from existing EWB Dump first
-                sheet_names = [s.Name for s in wb.Worksheets]
-                if "EWB History" not in sheet_names:
-                    ws_hist = wb.Worksheets.Add(After=ws_ewb)
-                    ws_hist.Name = "EWB History"
-                    ws_hist.Range("A1:AA1").Value = ewb_hdr
-                    if ewb_last > 1:
-                        seed_vals = ws_ewb.Range(f"A2:AA{ewb_last}").Value
-                        if seed_vals:
-                            ws_hist.Range(ws_hist.Cells(2, 1), ws_hist.Cells(1 + len(seed_vals), 27)).Value = seed_vals
-                    self.log("Created 'EWB History' sheet and seeded from existing EWB Dump.", "INFO")
-                else:
-                    ws_hist = wb.Worksheets("EWB History")
-
-                # Replace temporary EWB Dump with latest extraction
                 if ewb_last > 1:
                     ws_ewb.Range(f"A2:AA{ewb_last}").ClearContents()
                 ws_ewb.Range(ws_ewb.Cells(2, 1), ws_ewb.Cells(1 + len(eway_rows), 27)).Value = eway_rows
 
-                # Deduplicate incoming EWB rows by Invoice document No. (Col D / idx 3)
-                ewb_dedup = {}
-                for er in eway_rows:
-                    inv_k = _norm_code(er[3])
-                    if inv_k:
-                        ewb_dedup[inv_k] = er
+                # Only update 'EWB History' if the user already has that sheet; never alter existing Sales Base File formulas
+                if "EWB History" in [s.Name for s in wb.Worksheets]:
+                    ws_hist = wb.Worksheets("EWB History")
+                    ewb_dedup = {}
+                    for er in eway_rows:
+                        inv_k = _norm_code(er[3])
+                        if inv_k:
+                            ewb_dedup[inv_k] = er
+                    hist_last = ws_hist.Cells(ws_hist.Rows.Count, 4).End(-4162).Row
+                    hist_idx = {}
+                    if hist_last >= 2:
+                        hist_vals = ws_hist.Range(f"D2:D{hist_last}").Value or ()
+                        for offset, hv in enumerate(hist_vals):
+                            inv_k = _norm_code(hv[0] if isinstance(hv, (tuple, list)) else hv)
+                            if inv_k and inv_k not in hist_idx:
+                                hist_idx[inv_k] = 2 + offset
+                    hist_upd, hist_ins = 0, []
+                    for inv_k, er in ewb_dedup.items():
+                        if inv_k in hist_idx:
+                            rn = hist_idx[inv_k]
+                            ws_hist.Range(ws_hist.Cells(rn, 1), ws_hist.Cells(rn, 27)).Value = [er]
+                            hist_upd += 1
+                        else:
+                            hist_ins.append(er)
+                    if hist_ins:
+                        h_start = max(2, hist_last + 1)
+                        ws_hist.Range(ws_hist.Cells(h_start, 1), ws_hist.Cells(h_start + len(hist_ins) - 1, 27)).Value = hist_ins
+                    self.results["ewb_history_inserted"] = len(hist_ins)
+                    self.results["ewb_history_updated"] = hist_upd
 
-                # Upsert into EWB History (update existing invoice EWB, append new invoice EWBs)
-                hist_last = ws_hist.Cells(ws_hist.Rows.Count, 4).End(-4162).Row
-                hist_idx = {}
-                if hist_last >= 2:
-                    hist_vals = ws_hist.Range(f"D2:D{hist_last}").Value or ()
-                    for offset, hv in enumerate(hist_vals):
-                        inv_k = _norm_code(hv[0] if isinstance(hv, (tuple, list)) else hv)
-                        if inv_k and inv_k not in hist_idx:
-                            hist_idx[inv_k] = 2 + offset
-
-                hist_upd, hist_ins = 0, []
-                for inv_k, er in ewb_dedup.items():
-                    if inv_k in hist_idx:
-                        rn = hist_idx[inv_k]
-                        ws_hist.Range(ws_hist.Cells(rn, 1), ws_hist.Cells(rn, 27)).Value = [er]
-                        hist_upd += 1
-                    else:
-                        hist_ins.append(er)
-
-                if hist_ins:
-                    h_start = max(2, hist_last + 1)
-                    ws_hist.Range(ws_hist.Cells(h_start, 1), ws_hist.Cells(h_start + len(hist_ins) - 1, 27)).Value = hist_ins
-
-                # Reconcile ALL rows in Sales Base File against EWB History + priority status formula
-                ws_sbf = wb.Worksheets("Sales Base File")
-                sbf_last_all = ws_sbf.Cells(ws_sbf.Rows.Count, 5).End(-4162).Row
-                if sbf_last_all >= 8:
-                    ws_sbf.Range(f"W8:W{sbf_last_all}").Formula = "=XLOOKUP($E8,'EWB History'!$D:$D,'EWB History'!$L:$L)"
-                    ws_sbf.Range(f"X8:X{sbf_last_all}").Formula = "=XLOOKUP($E8,'EWB History'!$D:$D,'EWB History'!$M:$M)"
-                    ws_sbf.Range(f"Y8:Y{sbf_last_all}").Formula = '=IFERROR(IF(OR(AND(M8<>"",ISNUMBER(--M8)),AND(N8<>"",ISNUMBER(--N8))),"Canceled",IF(OR(W8="",W8=0,X8="",X8=0),"Pending","Dispatched")),"Pending")'
-
-                self.results["ewb_history_inserted"] = len(hist_ins)
-                self.results["ewb_history_updated"] = hist_upd
-                self.log(f"Replaced EWB Dump ({len(eway_rows)}) | EWB History upsert: {len(hist_ins)} inserted, {hist_upd} updated | Reconciled Sales Base File W:Y.", "SUCCESS")
+                self.log(f"Replaced EWB Dump with {len(eway_rows)} records (existing Sales Base File EWB formulas preserved).", "SUCCESS")
 
             # 4. Refresh Pivots & Warehouse Summary (Morning) or Calculate (Afternoon/Evening)
             if self.schedule == "morning" and (stock_rows or stock_path):
@@ -1091,9 +1024,9 @@ def run_verification():
         return 1
 
     with pyxlsb.open_workbook(TRACKER_XLSB) as wb:
-        req_sheets = ["WH Stock Position", "Pallet Working", "SIT", "WH Summary", "Sales Dump", "Sales MTD", "Sales Base File", "EWB Dump", "RD Master", "Material Master"]
+        req_sheets = ["WH Stock Position", "Pallet Working", "SIT", "WH Summary", "Sales Dump", "Sales Base File", "EWB Dump", "RD Master", "Material Master"]
         missing = [s for s in req_sheets if s not in wb.sheets]
-        checks.append(("Workbook Sheets (10 required)", len(missing) == 0, f"Missing: {missing}" if missing else "All 10 sheets present"))
+        checks.append(("Workbook Sheets (9 required)", len(missing) == 0, f"Missing: {missing}" if missing else "All 9 sheets present (Sales MTD removed)"))
 
         # 2. WH Stock Position South depots
         wsp_cnt = 0

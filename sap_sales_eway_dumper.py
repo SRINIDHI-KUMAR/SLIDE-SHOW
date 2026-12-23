@@ -34,7 +34,7 @@ DEFAULT_SYSTEM_NAME = ""  # Leave blank to attach to the primary active SAP sess
 DEFAULT_EXPORT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sap_dumps")
 
 SALES_DUMP_FILENAME = "sales_{date_dot}.xls"
-EWAY_DUMP_FILENAME = "eway_{date_dot}.XLSX"
+EWAY_DUMP_FILENAME = "ewaydump_{date_dot}.XLSX"
 MATERIAL_MASTER_KEYWORDS = ["material master", "material_master", "sku master"]
 SOUTH_PLANT_WILDCARDS = ["*7c", "*7z", "*7t", "*8r", "*8v", "*8y", "*8t", "*8u"]
 SOUTH_7_CODES = {"IN7C", "IN7E", "IN7T", "IN7Z", "IN8R", "IN8V", "IN8Y"}
@@ -474,6 +474,14 @@ class SAPSalesEwayDumper:
         session.findById("wnd[0]/usr/ctxtS_FKDAT-LOW").text = from_date
         try:
             session.findById("wnd[0]/usr/ctxtS_FKDAT-HIGH").text = to_date
+        except Exception:
+            pass
+        # Confirm plant selection popup if recorded variant triggers multi-select dialog
+        try:
+            session.findById("wnd[0]/usr/btn%_S_WERKS_%_APP_%-VALU_PUSH").press()
+            time.sleep(0.6)
+            session.findById("wnd[1]/tbar[0]/btn[8]").press()
+            time.sleep(0.6)
         except Exception:
             pass
         session.findById("wnd[0]").sendVKey(0)
