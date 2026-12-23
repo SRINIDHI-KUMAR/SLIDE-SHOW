@@ -283,38 +283,93 @@ class SAPSalesEwayDumper:
         except Exception:
             pass
 
+    def _force_foreground(self, user32, hwnd):
+        """Reliably bring a modal dialog to foreground (bypasses Windows focus lock from worker thread)."""
+        try:
+            kernel32 = ctypes.windll.kernel32
+            cur_tid = kernel32.GetCurrentThreadId()
+            fg_hwnd = user32.GetForegroundWindow()
+            fg_tid = user32.GetWindowThreadProcessId(fg_hwnd, None) if fg_hwnd else 0
+            tgt_tid = user32.GetWindowThreadProcessId(hwnd, None)
+            attached_fg = False
+            attached_tgt = False
+            if fg_tid and fg_tid != cur_tid:
+                attached_fg = bool(user32.AttachThreadInput(cur_tid, fg_tid, True))
+            if tgt_tid and tgt_tid != cur_tid:
+                attached_tgt = bool(user32.AttachThreadInput(cur_tid, tgt_tid, True))
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+            user32.BringWindowToTop(hwnd)
+            user32.SetForegroundWindow(hwnd)
+            user32.SetActiveWindow(hwnd)
+            if attached_tgt:
+                user32.AttachThreadInput(cur_tid, tgt_tid, False)
+            if attached_fg:
+                user32.AttachThreadInput(cur_tid, fg_tid, False)
+        except Exception:
+            pass
+
+    def _send_alt_a(self, user32):
+        """Send Alt+A (triggers the underlined 'A' accelerator on the 'Allow' button)."""
+        VK_MENU = 0x12
+        VK_A = 0x41
+        KEYEVENTF_KEYUP = 0x0002
+        user32.keybd_event(VK_MENU, 0, 0, 0)
+        time.sleep(0.05)
+        user32.keybd_event(VK_A, 0, 0, 0)
+        time.sleep(0.05)
+        user32.keybd_event(VK_A, 0, KEYEVENTF_KEYUP, 0)
+        time.sleep(0.05)
+        user32.keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0)
+
     def handle_sap_security_popup(self, action="allow"):
-        """Auto-clicks 'Allow' on native SAP GUI Security dialogs (works even if Deny has focus)."""
+        """
+        Auto-clicks 'Allow' on native & modern SAP GUI Security dialogs (7.50 / 7.70 / 8.00).
+        Uses 4 escalating methods so it works even when 'Deny' has focus or Quartz/Belize theme
+        uses owner-drawn buttons:
+          1. Win32 BM_CLICK + WM_LBUTTONDOWN/UP on the 'Allow' button handle
+          2. Win32 WM_COMMAND with Allow control ID
+          3. Forced foreground + keyboard Alt+A (&Allow accelerator)
+          4. WScript.Shell AppActivate + SendKeys('%a')
+        """
         user32 = ctypes.windll.user32
         EnumWindowsProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
         EnumChildProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-        found = {"hwnd": None}
+        found = {"hwnd": None, "title": ""}
 
-        def enum_cb(hwnd, extra):
-            if user32.IsWindowVisibleW(hwnd):
-                length = user32.GetWindowTextLengthW(hwnd)
-                if length > 0:
-                    buf = ctypes.create_unicode_buffer(length + 1)
-                    user32.GetWindowTextW(hwnd, buf, length + 1)
-                    if "sap gui security" in buf.value.lower():
-                        found["hwnd"] = hwnd
-                        return False
-            return True
+        # Fast exact lookup first
+        exact_hwnd = user32.FindWindowW(None, "SAP GUI Security")
+        if exact_hwnd and user32.IsWindowVisible(exact_hwnd):
+            found["hwnd"] = exact_hwnd
+            found["title"] = "SAP GUI Security"
+        else:
+            def enum_cb(hwnd, extra):
+                if user32.IsWindowVisible(hwnd):
+                    length = user32.GetWindowTextLengthW(hwnd)
+                    if length > 0:
+                        buf = ctypes.create_unicode_buffer(length + 1)
+                        user32.GetWindowTextW(hwnd, buf, length + 1)
+                        if "sap gui security" in buf.value.lower():
+                            found["hwnd"] = hwnd
+                            found["title"] = buf.value
+                            return False
+                return True
+            user32.EnumWindows(EnumWindowsProc(enum_cb), 0)
 
-        user32.EnumWindows(EnumWindowsProc(enum_cb), 0)
-        if not found["hwnd"]:
+        hwnd = found["hwnd"]
+        if not hwnd:
             return False
 
-        target_btn = {"hwnd": None}
         want_allow = action.lower() == "allow"
+        target_btn = {"hwnd": None}
 
         def enum_child(ch, extra):
             cls_buf = ctypes.create_unicode_buffer(64)
             user32.GetClassNameW(ch, cls_buf, 64)
-            if "Button" in cls_buf.value:
-                txt_buf = ctypes.create_unicode_buffer(128)
-                user32.GetWindowTextW(ch, txt_buf, 128)
-                txt = txt_buf.value.replace("&", "").strip().lower()
+            txt_buf = ctypes.create_unicode_buffer(128)
+            user32.GetWindowTextW(ch, txt_buf, 128)
+            txt = txt_buf.value.replace("&", "").strip().lower()
+            cls_low = cls_buf.value.lower()
+            if "button" in cls_low or txt in ("allow", "deny", "yes", "ok"):
                 if want_allow and txt in ("allow", "yes", "ok"):
                     target_btn["hwnd"] = ch
                     return False
@@ -323,42 +378,93 @@ class SAPSalesEwayDumper:
                     return False
             return True
 
-        user32.EnumChildWindows(found["hwnd"], EnumChildProc(enum_child), 0)
-        if target_btn["hwnd"]:
-            try:
-                user32.SetForegroundWindow(found["hwnd"])
-            except Exception:
-                pass
-            user32.PostMessageW(target_btn["hwnd"], 0x00F5, 0, 0)  # BM_CLICK (non-blocking)
+        user32.EnumChildWindows(hwnd, EnumChildProc(enum_child), 0)
+
+        # Force dialog to foreground first
+        self._force_foreground(user32, hwnd)
+        time.sleep(0.1)
+
+        # Method 1 & 2: Direct Win32 button click messages
+        btn = target_btn["hwnd"]
+        if btn:
+            user32.PostMessageW(btn, 0x00F5, 0, 0)  # BM_CLICK
+            user32.PostMessageW(btn, 0x0201, 1, 0x000A000A)  # WM_LBUTTONDOWN
+            user32.PostMessageW(btn, 0x0202, 0, 0x000A000A)  # WM_LBUTTONUP
             time.sleep(0.25)
-            # Fallback: if dialog is still open, send WM_COMMAND with Allow control ID
-            if user32.IsWindowVisibleW(found["hwnd"]):
+            if user32.IsWindowVisible(hwnd):
                 try:
-                    ctrl_id = user32.GetDlgCtrlID(target_btn["hwnd"])
-                    user32.PostMessageW(found["hwnd"], 0x0111, ctrl_id, target_btn["hwnd"])
+                    ctrl_id = user32.GetDlgCtrlID(btn)
+                    user32.PostMessageW(hwnd, 0x0111, ctrl_id, btn)  # WM_COMMAND
                 except Exception:
                     pass
-            self.log(f"Auto-clicked '{action.upper()}' on SAP GUI Security popup.")
-            return True
-        return False
+                time.sleep(0.2)
+
+        # Method 3: Keyboard Alt+A (&Allow accelerator — works even on custom/owner-drawn buttons)
+        if want_allow and user32.IsWindowVisible(hwnd):
+            self._force_foreground(user32, hwnd)
+            time.sleep(0.1)
+            self._send_alt_a(user32)
+            time.sleep(0.25)
+
+        # Method 4: WScript.Shell AppActivate + SendKeys('%a') fallback
+        if want_allow and user32.IsWindowVisible(hwnd):
+            try:
+                import win32com.client
+                wsh = win32com.client.Dispatch("WScript.Shell")
+                if wsh.AppActivate("SAP GUI Security"):
+                    time.sleep(0.1)
+                    wsh.SendKeys("%a")
+                    time.sleep(0.25)
+            except Exception:
+                pass
+
+        # If still open after all 4 methods, try Left Arrow + Space (Allow is 1 button left of Deny)
+        if want_allow and user32.IsWindowVisible(hwnd):
+            try:
+                self._force_foreground(user32, hwnd)
+                VK_LEFT, VK_SPACE, KEYUP = 0x25, 0x20, 0x0002
+                user32.keybd_event(VK_LEFT, 0, 0, 0)
+                time.sleep(0.05)
+                user32.keybd_event(VK_LEFT, 0, KEYUP, 0)
+                time.sleep(0.1)
+                user32.keybd_event(VK_SPACE, 0, 0, 0)
+                time.sleep(0.05)
+                user32.keybd_event(VK_SPACE, 0, KEYUP, 0)
+                time.sleep(0.2)
+            except Exception:
+                pass
+
+        closed = not user32.IsWindowVisible(hwnd)
+        self.log(f"SAP GUI Security popup handled (method={'win32+kbd' if btn else 'kbd-alt-a'}, closed={closed}).")
+        return True
 
     def _start_security_watcher(self, stop_event):
         """
-        Starts a background thread that clicks 'Allow' on SAP GUI Security popups
-        WHILE blocking COM calls like btn[11].press() are waiting for user approval.
+        Starts a background thread (with COM initialized) that clicks 'Allow' on
+        SAP GUI Security popups WHILE blocking COM calls like btn[11].press() wait.
         """
         def _watch():
+            try:
+                import pythoncom
+                pythoncom.CoInitialize()
+            except Exception:
+                pass
             clicks = 0
             while not stop_event.is_set():
                 try:
                     if self.handle_sap_security_popup("allow"):
                         clicks += 1
                         self.log(f"[Watcher] Auto-allowed SAP GUI Security popup #{clicks}.")
-                        time.sleep(0.8)
+                        time.sleep(0.6)
                         continue
-                except Exception:
-                    pass
-                stop_event.wait(0.35)
+                except Exception as ex:
+                    self.log(f"[Watcher] Warning: {ex}", "WARN")
+                stop_event.wait(0.25)
+            try:
+                import pythoncom
+                pythoncom.CoUninitialize()
+            except Exception:
+                pass
 
         t = threading.Thread(target=_watch, daemon=True)
         t.start()
