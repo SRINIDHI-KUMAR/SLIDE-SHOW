@@ -222,10 +222,20 @@ class SAPSalesEwayDumper:
 
         if filepath.lower().endswith((".xlsx", ".xlsm")):
             import openpyxl
-            try:
-                wb = openpyxl.load_workbook(filepath, read_only=True, data_only=True)
-            except Exception as e:
-                raise RuntimeError(f"EWB XLSX export is corrupted or unreadable: {e}") from e
+            wb = None
+            last_err = None
+            for attempt in range(4):
+                self.close_excel_if_open(filepath)
+                try:
+                    wb = openpyxl.load_workbook(filepath, read_only=True, data_only=True)
+                    break
+                except PermissionError as pe:
+                    last_err = pe
+                    time.sleep(1.5)
+                except Exception as e:
+                    raise RuntimeError(f"EWB XLSX export is corrupted or unreadable: {e}") from e
+            if wb is None:
+                raise RuntimeError(f"EWB XLSX export is still locked by Excel/OneDrive: {last_err}") from last_err
             try:
                 ws = wb.active
                 hdr = None
@@ -263,23 +273,41 @@ class SAPSalesEwayDumper:
         raise RuntimeError(f"EWB export validation failed: insufficient data in {filepath}.")
 
     def _commit_staged_file(self, staged_path, target_path):
-        self.close_excel_if_open(target_path)
-        shutil.move(staged_path, target_path)
-        self.log(f"Validated & committed dump -> {target_path} ({os.path.getsize(target_path):,} bytes)", "SUCCESS")
+        last_err = None
+        for attempt in range(5):
+            self.close_excel_if_open(staged_path)
+            self.close_excel_if_open(target_path)
+            try:
+                if os.path.exists(target_path):
+                    os.remove(target_path)
+                shutil.move(staged_path, target_path)
+                self.log(f"Validated & committed dump -> {target_path} ({os.path.getsize(target_path):,} bytes)", "SUCCESS")
+                return
+            except PermissionError as ex:
+                last_err = ex
+                time.sleep(1.5)
+        raise last_err
 
     # -----------------------------------------------------------------------
     # 2. EXCEL LOCK & SAP SECURITY POPUP HELPERS (From app.py)
     # -----------------------------------------------------------------------
     def close_excel_if_open(self, filepath):
+        """Close workbook by both local path and filename (handles OneDrive URLs)."""
         try:
             import win32com.client
             xl = win32com.client.GetObject(None, "Excel.Application")
             target_abs = os.path.abspath(filepath).lower()
+            target_name = os.path.basename(filepath).lower()
             for wb in list(xl.Workbooks):
-                if os.path.abspath(wb.FullName).lower() == target_abs:
-                    wb.Close(SaveChanges=False)
-                    self.log(f"Closed open Excel file: {os.path.basename(filepath)}")
-                    time.sleep(0.5)
+                try:
+                    full_l = str(wb.FullName or "").lower()
+                    name_l = str(wb.Name or "").lower()
+                    if full_l == target_abs or name_l == target_name:
+                        wb.Close(SaveChanges=False)
+                        self.log(f"Closed open Excel file: {os.path.basename(filepath)}")
+                        time.sleep(0.8)
+                except Exception:
+                    continue
         except Exception:
             pass
 

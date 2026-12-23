@@ -679,6 +679,7 @@ class MondelezLivePipeline:
 
         self.dumper.close_excel_if_open(TRACKER_XLSB)
 
+        import time
         import pythoncom
         import win32com.client
         pythoncom.CoInitialize()
@@ -686,9 +687,22 @@ class MondelezLivePipeline:
         xl = win32com.client.DispatchEx("Excel.Application")
         xl.Visible = False
         xl.DisplayAlerts = False
-        wb = xl.Workbooks.Open(TRACKER_XLSB)
+        wb = None
 
         try:
+            last_open_err = None
+            for attempt in range(3):
+                try:
+                    self.dumper.close_excel_if_open(TRACKER_XLSB)
+                    wb = xl.Workbooks.Open(os.path.abspath(TRACKER_XLSB))
+                    break
+                except Exception as ex:
+                    last_open_err = ex
+                    self.log(f"Workbook open attempt {attempt + 1}/3 busy (OneDrive/Excel lock): {ex}", "WARN")
+                    time.sleep(2.5)
+            if wb is None:
+                raise last_open_err
+
             # 0. Check Masters first and alert mentor via Dialog Box if new RD / Product appears
             self.check_masters(wb, stock_rows, sales_rows)
 
@@ -850,8 +864,15 @@ class MondelezLivePipeline:
             wb.Save()
             self.log("Saved Dispatch working tracker_South.xlsb cleanly.", "SUCCESS")
         finally:
-            wb.Close(SaveChanges=False)
-            xl.Quit()
+            if wb is not None:
+                try:
+                    wb.Close(SaveChanges=False)
+                except Exception:
+                    pass
+            try:
+                xl.Quit()
+            except Exception:
+                pass
 
     def _sync_pallet_and_sit_tables(self, wb, xl):
         """
