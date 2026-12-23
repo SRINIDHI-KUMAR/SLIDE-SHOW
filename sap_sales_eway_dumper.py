@@ -329,19 +329,41 @@ class SAPSalesEwayDumper:
             return True
         return False
 
+    def auto_allow_security_popups(self, target_path=None, max_wait_sec=20):
+        """
+        Polls for multiple back-to-back 'SAP GUI Security' dialogs (e.g. Allow -> Allow)
+        and auto-clicks Allow until the target file appears and no popup remains.
+        """
+        clicks = 0
+        start = time.time()
+        last_click_at = start
+        while (time.time() - start) < max_wait_sec:
+            if self.handle_sap_security_popup("allow"):
+                clicks += 1
+                last_click_at = time.time()
+                self.log(f"Auto-allowed SAP GUI Security popup #{clicks}.")
+                time.sleep(1.0)
+                continue
+            # If file already exists & is non-empty and no new popup appeared for 3s, stop polling
+            if target_path and os.path.exists(target_path) and os.path.getsize(target_path) > 0:
+                if (time.time() - last_click_at) >= 3.0:
+                    break
+            time.sleep(0.5)
+        return clicks
+
     def save_local_file_with_tabs(self, session, target_path):
-        """Standard SAP '%PC' -> Text with Tabs -> Save to target_path."""
+        """Standard SAP Local File (mbar -> Export -> Local File) -> Text with Tabs -> Save."""
         self.close_excel_if_open(target_path)
         directory = os.path.dirname(target_path)
         filename = os.path.basename(target_path)
 
-        # Open Local File dialog (%PC)
+        # Open Local File dialog (recorded menu path, fallback to %PC)
         try:
-            session.findById("wnd[0]/tbar[0]/okcd").text = "%PC"
-            session.findById("wnd[0]").sendVKey(0)
+            session.findById("wnd[0]/mbar/menu[0]/menu[3]/menu[2]").select()
             time.sleep(1.5)
         except Exception:
-            session.findById("wnd[0]/mbar/menu[0]/menu[3]/menu[2]").select()
+            session.findById("wnd[0]/tbar[0]/okcd").text = "%PC"
+            session.findById("wnd[0]").sendVKey(0)
             time.sleep(1.5)
 
         # Select 'Text with Tabs' in SAPLSPO5:0150
@@ -350,21 +372,20 @@ class SAPSalesEwayDumper:
             session.findById(f"{base}/radSPOPLI-SELFLAG[1,0]").select()
         except Exception:
             pass
-        session.findById("wnd[1]/tbar[0]/btn[0]").press()
+        session.findById("wnd[1]").sendVKey(0)
         time.sleep(1.5)
 
-        # Enter Directory & Filename
+        # Enter Directory & Filename (Replace button btn[11], fallback btn[0])
         session.findById("wnd[1]/usr/ctxtDY_PATH").text = directory
         session.findById("wnd[1]/usr/ctxtDY_FILENAME").text = filename
-        session.findById("wnd[1]/tbar[0]/btn[11]").press()  # Replace / Generate
-        time.sleep(1.5)
+        try:
+            session.findById("wnd[1]/tbar[0]/btn[11]").press()
+        except Exception:
+            session.findById("wnd[1]/tbar[0]/btn[0]").press()
+        time.sleep(1.0)
 
-        # Handle any SAP GUI Security popups
-        for _ in range(5):
-            if self.handle_sap_security_popup("allow"):
-                time.sleep(1.0)
-            else:
-                time.sleep(0.5)
+        # Auto-click Allow on back-to-back SAP GUI Security popups (Allow -> Allow)
+        self.auto_allow_security_popups(target_path=target_path, max_wait_sec=20)
 
         if not os.path.exists(target_path) or os.path.getsize(target_path) == 0:
             raise RuntimeError(f"SAP export failed or created empty file: {target_path}")
@@ -373,16 +394,19 @@ class SAPSalesEwayDumper:
     # -----------------------------------------------------------------------
     # 3. SALES DUMP (T-Code: YOTC_IN_PRICE, Variant: sales_SB)
     # -----------------------------------------------------------------------
-    def run_sales_dump_steps(self, session, target_path, from_date=None):
+    def run_sales_dump_steps(self, session, target_path, from_date=None, to_date=None):
         """
-        Executes SAP T-Code yotc_in_price using variant 'sales_SB' for today's date,
-        exports via Local File (Text with Tabs) to target_path (sales_DD.MM.YYYY.xls).
+        Executes SAP T-Code yotc_in_price using variant 'sales_SB' for today's date
+        (setting BOTH S_FKDAT-LOW and S_FKDAT-HIGH), exports via Local File
+        (Text with Tabs) to target_path (sales_DD.MM.YYYY.xls).
         """
         today = datetime.date.today()
         if not from_date:
             from_date = today.strftime("%m/%d/%Y")
+        if not to_date:
+            to_date = from_date
 
-        self.log(f"Running Daily Sales Dump (yotc_in_price | Variant: sales_SB) for {from_date}...")
+        self.log(f"Running Daily Sales Dump (yotc_in_price | Variant: sales_SB) {from_date} -> {to_date}...")
         try:
             session.findById("wnd[0]").resizeWorkingPane(144, 26, False)
         except Exception:
@@ -393,7 +417,10 @@ class SAPSalesEwayDumper:
         time.sleep(1.5)
 
         # Load Variant 'sales_SB'
-        session.findById("wnd[0]").sendVKey(17)
+        try:
+            session.findById("wnd[0]/tbar[1]/btn[17]").press()
+        except Exception:
+            session.findById("wnd[0]").sendVKey(17)
         time.sleep(1.0)
         session.findById("wnd[1]/usr/txtV-LOW").text = "sales_SB"
         try:
@@ -403,8 +430,12 @@ class SAPSalesEwayDumper:
         session.findById("wnd[1]/tbar[0]/btn[8]").press()
         time.sleep(1.0)
 
-        # Set today's Posting Date (S_FKDAT-LOW)
+        # Set BOTH Posting Date LOW and HIGH (prevents 'Lower limit is greater than upper limit')
         session.findById("wnd[0]/usr/ctxtS_FKDAT-LOW").text = from_date
+        try:
+            session.findById("wnd[0]/usr/ctxtS_FKDAT-HIGH").text = to_date
+        except Exception:
+            pass
         session.findById("wnd[0]").sendVKey(0)
         time.sleep(0.5)
 
@@ -487,12 +518,9 @@ class SAPSalesEwayDumper:
                 except Exception:
                     time.sleep(1.0)
 
-        time.sleep(2.0)
-        for _ in range(6):
-            if self.handle_sap_security_popup("allow"):
-                time.sleep(1.0)
-            else:
-                time.sleep(0.5)
+        time.sleep(1.5)
+        # Auto-click Allow on both back-to-back SAP GUI Security popups (Allow -> Allow)
+        self.auto_allow_security_popups(target_path=staged_path, max_wait_sec=25)
 
         # SAP XXL auto-opens Excel when done; close it cleanly so pipeline can validate it
         time.sleep(2.0)
