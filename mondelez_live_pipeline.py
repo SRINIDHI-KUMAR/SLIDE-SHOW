@@ -63,7 +63,39 @@ def _is_pid_alive(pid):
 
 SOUTH_7_CODES = {"IN7C", "IN7E", "IN7T", "IN7Z", "IN8R", "IN8V", "IN8Y"}
 SOUTH_WH_CODES = SOUTH_7_CODES | {"IN5S", "IN88"}
+TARGET_DEPOTS_9 = ["IN5S", "IN7C", "IN7E", "IN7T", "IN7Z", "IN8R", "IN8V", "IN8Y", "IN88"]
+EXT_WH_PALLET_POSITIONS = {"IN88": 2500, "IN5S": 4000}
+YOTC_BASELINE_FILENAME = ".yotc_material_baseline.json"
 ALL_INDIA_MAIL_KEYWORDS = ["all india", "yotc_cs_stk", "stock position", "accenture"]
+
+
+def classify_ref_dry(local_category):
+    """M12 rule: Local Category containing 'base' or 'mass' (base choc / mass choc) -> REF, else DRY."""
+    cat_lower = str(local_category or "").strip().lower()
+    return "REF" if ("base" in cat_lower or "mass" in cat_lower) else "DRY"
+
+
+def _norm_ac_type(val):
+    return "REF" if str(val or "").strip().upper() == "REF" else "DRY"
+
+
+def _is_excel_err_or_blank(val):
+    if val is None:
+        return True
+    if isinstance(val, int) and val == -2146826246:  # #N/A COM error code
+        return True
+    if isinstance(val, int) and val < -2146826000:
+        return True
+    s = str(val).strip().upper()
+    return s in ("", "#N/A", "N/A", "#VALUE!", "#REF!", "0X2A", "-2146826246", "NONE")
+
+
+def _as_col_2d(val):
+    if val is None:
+        return ((None,),)
+    if not isinstance(val, tuple):
+        return ((val,),)
+    return val
 
 
 def _norm_code(val):
@@ -152,7 +184,7 @@ def show_master_alert_dialog(missing_rds, missing_skus):
 
 
 class MondelezLivePipeline:
-    def __init__(self, schedule="morning", simulate=False, stock_file=None, sales_file=None, eway_file=None, replace_sales_base=False, no_dialog=False):
+    def __init__(self, schedule="morning", simulate=False, stock_file=None, sales_file=None, eway_file=None, replace_sales_base=False, no_dialog=False, refresh_wh_from_sheet=False):
         self.schedule = schedule.lower()
         self.simulate = simulate
         self.stock_file = stock_file
@@ -160,6 +192,7 @@ class MondelezLivePipeline:
         self.eway_file = eway_file
         self.replace_sales_base = replace_sales_base
         self.no_dialog = no_dialog
+        self.refresh_wh_from_sheet = refresh_wh_from_sheet
         self.dumper = SAPSalesEwayDumper(export_dir=DUMPS_DIR)
         self.results = {
             "schedule": self.schedule,
@@ -594,7 +627,7 @@ class MondelezLivePipeline:
         return parsed
 
     # -----------------------------------------------------------------------
-    # MASTER VALIDATION (RD Master & Material Master)
+    # MASTER VALIDATION (RD Master & Material Master) + M12 AUTO-RESOLUTION
     # -----------------------------------------------------------------------
     def check_masters(self, wb, stock_rows, sales_rows):
         ws_rd = wb.Worksheets("RD Master")
@@ -627,20 +660,200 @@ class MondelezLivePipeline:
             if sku_code and sku_code not in known_skus:
                 missing_skus[sku_code] = sku_desc
 
-        for r in (stock_rows or []):
-            mat_code, mat_desc = _norm_code(r[3]), str(r[6] or "").strip()
-            if mat_code and mat_code not in known_skus:
-                missing_skus[mat_code] = mat_desc
-
+        # Note: WH Stock Position SKUs missing from 'Material Master' are auto-resolved
+        # by resolve_missing_skus_in_material_master() using the M12 REF/DRY rule
+        # (Local Category contains 'base' or 'mass' -> REF, else DRY).
         self.results["missing_rds_count"] = len(missing_rds)
         self.results["missing_skus_count"] = len(missing_skus)
 
         if missing_rds or missing_skus:
-            self.log(f"MASTER ALERT: {len(missing_rds)} new RDs, {len(missing_skus)} new Products/SKUs missing from Masters!", "WARN")
+            self.log(f"MASTER ALERT: {len(missing_rds)} new RDs, {len(missing_skus)} new Sales SKUs missing from Masters!", "WARN")
             if not self.no_dialog:
                 show_master_alert_dialog(missing_rds, missing_skus)
         else:
-            self.log("Master Check PASSED: All RDs and Products exist in RD Master & Material Master.", "SUCCESS")
+            self.log("Master Check PASSED: All Sales RDs and Products exist in RD Master & Material Master.", "SUCCESS")
+
+    def resolve_missing_skus_in_material_master(self, wb, xl, ws_wsp, end_row):
+        """
+        M12 logic adapted for 'Material Master':
+        Scans 'WH Stock Position' Col AI ('AC / NON AC') for #N/A or blank rows.
+        If missing -> classifies Local Category (Col F):
+          - contains 'base' or 'mass' (base choc / mass choc) -> 'REF'
+          - otherwise -> 'DRY'
+        Updates existing blank-type rows or appends new SKU rows in 'Material Master'
+        (Cols A: Material/SKU code, B: SKU Des, D: Link Code, G: Category, K: SKU type),
+        then recalculates so 'WH Stock Position'!AI refreshes cleanly.
+        """
+        if end_row < 2:
+            return []
+
+        xl.Calculate()
+        ai_values = _as_col_2d(ws_wsp.Range(f"AI2:AI{end_row}").Value)
+        depots = _as_col_2d(ws_wsp.Range(f"A2:A{end_row}").Value)
+        mat_ids = _as_col_2d(ws_wsp.Range(f"D2:D{end_row}").Value)
+        local_cats = _as_col_2d(ws_wsp.Range(f"F2:F{end_row}").Value)
+        mat_names = _as_col_2d(ws_wsp.Range(f"G2:G{end_row}").Value)
+        link_nos = _as_col_2d(ws_wsp.Range(f"I2:I{end_row}").Value)
+        stocks_cse = _as_col_2d(ws_wsp.Range(f"W2:W{end_row}").Value)
+        amounts_tot = _as_col_2d(ws_wsp.Range(f"AH2:AH{end_row}").Value)
+
+        missing_skus = {}
+        total_na_initial = 0
+        row_count = end_row - 1
+        for idx in range(row_count):
+            ai_val = ai_values[idx][0]
+            if not _is_excel_err_or_blank(ai_val):
+                continue
+            total_na_initial += 1
+            raw_mat = mat_ids[idx][0]
+            mat_key = _norm_code(raw_mat)
+            if not mat_key or mat_key in missing_skus:
+                continue
+            cat_raw = str(local_cats[idx][0] or "").strip()
+            ac_type = classify_ref_dry(cat_raw)
+            link_key = _norm_code(link_nos[idx][0])
+            missing_skus[mat_key] = {
+                "material_id": int(mat_key) if mat_key.isdigit() else mat_key,
+                "ac_type": ac_type,
+                "local_category": cat_raw,
+                "material_description": str(mat_names[idx][0] or "").strip(),
+                "link_no": (int(link_key) if link_key.isdigit() else link_key) if link_key else None,
+                "depot": _norm_code(depots[idx][0]),
+                "row": idx + 2,
+            }
+
+        resolved_list = []
+        if not missing_skus:
+            self.log("No #N/A / blank values found in 'WH Stock Position' Col AI. 'Material Master' is up-to-date.", "SUCCESS")
+        else:
+            self.log(f"Detected {total_na_initial} #N/A/blank row(s) in Col AI ({len(missing_skus)} unique SKU(s)). Auto-resolving (base/mass -> REF, others -> DRY)...", "WARN")
+            ws_mm = wb.Worksheets("Material Master")
+            mm_last_a = ws_mm.Cells(ws_mm.Rows.Count, 1).End(-4162).Row
+            mm_last_k = ws_mm.Cells(ws_mm.Rows.Count, 11).End(-4162).Row
+            existing_mm_row = {}
+            if mm_last_a >= 2:
+                mm_codes = _as_col_2d(ws_mm.Range(f"A2:A{mm_last_a}").Value)
+                for offset, rv in enumerate(mm_codes):
+                    mk = _norm_code(rv[0])
+                    if mk and mk not in existing_mm_row:
+                        existing_mm_row[mk] = 2 + offset
+
+            next_mm_row = max(mm_last_a, mm_last_k, 2) + 1
+            for mat_key, item in sorted(missing_skus.items()):
+                ac_t = item["ac_type"]
+                cat_desc = item["local_category"] or "Unknown"
+                if mat_key in existing_mm_row:
+                    target_r = existing_mm_row[mat_key]
+                    ws_mm.Cells(target_r, 11).Value = ac_t
+                    action = "updated"
+                else:
+                    target_r = next_mm_row
+                    next_mm_row += 1
+                    ws_mm.Cells(target_r, 1).Value = item["material_id"]
+                    if item["material_description"]:
+                        ws_mm.Cells(target_r, 2).Value = item["material_description"]
+                    if item["link_no"] is not None:
+                        ws_mm.Cells(target_r, 4).Value = item["link_no"]
+                    if item["local_category"]:
+                        ws_mm.Cells(target_r, 7).Value = item["local_category"]
+                    ws_mm.Cells(target_r, 11).Value = ac_t
+                    action = "appended"
+                self.log(f"  + {action.title()} 'Material Master' Row {target_r}: Mat {item['material_id']} -> {ac_t} (Category: '{cat_desc}')", "SUCCESS")
+                resolved_list.append({
+                    "material_id": item["material_id"],
+                    "ac_type": ac_t,
+                    "category": cat_desc,
+                    "description": item["material_description"],
+                    "action": action,
+                    "row": target_r,
+                })
+
+            xl.Calculate()
+            ai_values = _as_col_2d(ws_wsp.Range(f"AI2:AI{end_row}").Value)
+
+        cat_counts = {}
+        final_na_with_val = 0
+        for idx in range(row_count):
+            v = ai_values[idx][0]
+            if _is_excel_err_or_blank(v):
+                cat_counts["#N/A"] = cat_counts.get("#N/A", 0) + 1
+                if _to_num(stocks_cse[idx][0]) != 0.0 or _to_num(amounts_tot[idx][0]) != 0.0:
+                    final_na_with_val += 1
+            else:
+                key = _norm_ac_type(v)
+                cat_counts[key] = cat_counts.get(key, 0) + 1
+
+        self.results["auto_resolved_skus"] = resolved_list
+        self.results["wsp_category_breakdown"] = cat_counts
+        self.results["remaining_na_with_value"] = final_na_with_val
+        self.log(f"WH Stock Position AI breakdown: {cat_counts} | auto-resolved={len(resolved_list)} | remaining #N/A w/ value={final_na_with_val}", "SUCCESS" if final_na_with_val == 0 else "WARN")
+        return resolved_list
+
+    def _update_yotc_new_sku_baseline(self, stock_rows):
+        """
+        Non-blocking M12 baseline tracker (.yotc_material_baseline.json):
+        Compares today's 9-South-Depot Material IDs against the previous day's snapshot
+        and logs any brand-new SKU codes introduced today.
+        """
+        if not stock_rows:
+            return
+        baseline_path = os.path.join(BASE_DIR, YOTC_BASELINE_FILENAME)
+        today_str = datetime.date.today().isoformat()
+        today_mats = {}
+        for r in stock_rows:
+            dep = _norm_code(r[0])
+            if dep not in SOUTH_WH_CODES:
+                continue
+            mat_k = _norm_code(r[3])
+            if not mat_k:
+                continue
+            if mat_k not in today_mats:
+                today_mats[mat_k] = {
+                    "material_id": mat_k,
+                    "description": str(r[6] or "").strip(),
+                    "local_category": str(r[5] or "").strip(),
+                    "suggested_type": classify_ref_dry(r[5]),
+                    "depots": [dep],
+                }
+            elif dep not in today_mats[mat_k]["depots"]:
+                today_mats[mat_k]["depots"].append(dep)
+
+        prev = {}
+        if os.path.exists(baseline_path):
+            try:
+                with open(baseline_path, "r", encoding="utf-8") as bf:
+                    prev = json.load(bf)
+            except Exception:
+                prev = {}
+
+        if prev.get("latest_date") == today_str:
+            prev_date = prev.get("prev_date")
+            prev_mats = prev.get("prev_materials")
+        else:
+            prev_date = prev.get("latest_date")
+            prev_mats = prev.get("latest_materials")
+
+        try:
+            with open(baseline_path, "w", encoding="utf-8") as bf:
+                json.dump({
+                    "prev_date": prev_date,
+                    "prev_materials": prev_mats,
+                    "latest_date": today_str,
+                    "latest_materials": today_mats,
+                }, bf, indent=2)
+        except Exception as ex:
+            self.log(f"Note saving YOTC material baseline: {ex}", "WARN")
+
+        if isinstance(prev_mats, dict):
+            new_keys = sorted(set(today_mats.keys()) - set(prev_mats.keys()))
+            self.results["yotc_new_sku_count"] = len(new_keys)
+            if new_keys:
+                self.log(f"YOTC New SKU Alert vs {prev_date}: {len(new_keys)} new Material ID(s): {new_keys[:10]}", "WARN")
+            else:
+                self.log(f"YOTC New SKU Check vs {prev_date}: 0 new Material IDs ({len(today_mats)} South SKUs).", "INFO")
+        else:
+            self.results["yotc_new_sku_count"] = 0
+            self.log(f"Created YOTC material baseline for {today_str} ({len(today_mats)} South SKUs).", "INFO")
 
     # -----------------------------------------------------------------------
     # STEP 3: UPDATE Dispatch working tracker_South.xlsb VIA EXCEL COM
@@ -733,16 +946,32 @@ class MondelezLivePipeline:
             # 0. Check Masters first and alert mentor via Dialog Box if new RD / Product appears
             self.check_masters(wb, stock_rows, sales_rows)
 
-            # 1. Morning Stock -> WH Stock Position (A:AH) + AI formula + Pallet Working / SIT
+            # 1. Morning Stock -> WH Stock Position (A:AH) + AI formula + AutoFilter + M12 SKU resolution
             if stock_rows:
                 ws_wsp = wb.Worksheets("WH Stock Position")
                 last_r = ws_wsp.Cells(ws_wsp.Rows.Count, 1).End(-4162).Row
-                if last_r > 1:
+                wsp_end = 1 + len(stock_rows)
+                if last_r > wsp_end:
+                    ws_wsp.Range(f"A{wsp_end + 1}:AI{last_r}").ClearContents()
+                elif last_r > 1:
                     ws_wsp.Range(f"A2:AI{last_r}").ClearContents()
-                ws_wsp.Range(ws_wsp.Cells(2, 1), ws_wsp.Cells(1 + len(stock_rows), 34)).Value = stock_rows
+                ws_wsp.Range(ws_wsp.Cells(2, 1), ws_wsp.Cells(wsp_end, 34)).Value = stock_rows
                 # Fill Col AI formula (=VLOOKUP(D2,'Material Master'!A:K,11,0))
-                ws_wsp.Range(f"AI2:AI{1 + len(stock_rows)}").Formula = "=VLOOKUP(D2,'Material Master'!A:K,11,0)"
-                self.log(f"Updated WH Stock Position with {len(stock_rows)} South depot rows.", "SUCCESS")
+                ws_wsp.Range(f"AI2:AI{wsp_end}").Formula = "=VLOOKUP(D2,'Material Master'!A:K,11,0)"
+                try:
+                    ws_wsp.AutoFilterMode = False
+                    ws_wsp.Range(f"A1:AI{wsp_end}").AutoFilter()
+                except Exception:
+                    pass
+                self.log(f"Updated WH Stock Position with {len(stock_rows):,} South depot rows (A2:AH{wsp_end}).", "SUCCESS")
+                self._update_yotc_new_sku_baseline(stock_rows)
+                self.resolve_missing_skus_in_material_master(wb, xl, ws_wsp, wsp_end)
+            elif self.refresh_wh_from_sheet:
+                ws_wsp = wb.Worksheets("WH Stock Position")
+                wsp_end = ws_wsp.Cells(ws_wsp.Rows.Count, 1).End(-4162).Row
+                if wsp_end >= 2:
+                    self.log(f"Rebuilding WH Utilization from existing 'WH Stock Position' ({wsp_end - 1:,} rows)...", "INFO")
+                    self.resolve_missing_skus_in_material_master(wb, xl, ws_wsp, wsp_end)
 
             # 2. Sales Dump (Replace Latest) + Sales Base File (Append Unique New Rows, Preserve P:Y & EWB Formulas)
             if sales_rows:
@@ -876,15 +1105,15 @@ class MondelezLivePipeline:
 
                 self.log(f"Replaced EWB Dump with {len(eway_rows)} records (existing Sales Base File EWB formulas preserved).", "SUCCESS")
 
-            # 4. Refresh Pivots & Warehouse Summary (Morning) or Calculate (Afternoon/Evening)
-            if self.schedule == "morning" and (stock_rows or stock_path):
-                wb.RefreshAll()
-                xl.CalculateUntilAsyncQueriesDone()
-                self._sync_pallet_and_sit_tables(wb, xl)
-                wb.RefreshAll()
-                xl.CalculateUntilAsyncQueriesDone()
+            # 4. Refresh Warehouse Utilization (Morning with new stock OR --refresh-wh-from-sheet)
+            #    Uses M12 direct-accumulation logic (no truck arrival / detention steps).
+            if (self.schedule == "morning" and stock_rows) or self.refresh_wh_from_sheet:
+                ws_wsp = wb.Worksheets("WH Stock Position")
+                wsp_end = ws_wsp.Cells(ws_wsp.Rows.Count, 1).End(-4162).Row
+                self._sync_pallet_sit_and_wh_summary(wb, xl, ws_wsp, wsp_end)
+                xl.Calculate()
                 self.results["warehouse_refreshed"] = True
-                self.log("Morning Warehouse Pivots, Pallet Working, SIT & WH Summary refreshed.", "SUCCESS")
+                self.log("Morning Pallet Working (SIT KG=0), SIT (CSE=0) & WH Summary refreshed (M12 logic).", "SUCCESS")
             else:
                 xl.Calculate()
 
@@ -922,88 +1151,231 @@ class MondelezLivePipeline:
                 self.log(f"Target workbook was still open in Excel! Saved updated file to: {os.path.basename(fallback_out)}", "WARN")
                 raise RuntimeError(f"Close Dispatch working tracker_South.xlsb in Excel and re-run. Updated copy saved as {os.path.basename(fallback_out)}.") from last_copy_err
 
-    def _sync_pallet_and_sit_tables(self, wb, xl):
+    def _sync_pallet_sit_and_wh_summary(self, wb, xl, ws_wsp, end_row):
         """
-        Copies refreshed Pivot values from Pallet Working (A:H) -> (L:S) and fills T:V formulas,
-        and builds SIT grouped rows (SIT > 0) into SIT (A:H) with I:K formulas so WH Summary updates.
+        Ported directly from the M12 WH Utilization script (excluding truck arrival/detention):
+          1. Pallet Working (Cols L:V): filter 'WH Stock Position' where SIT in KG (Col M) == 0
+             and (Total stock in CSE (W) > 0 or Total stock in KG (AA) > 0), grouped by unique
+             (Depot, Depot Desc, Mat ID, Desc, Link No, AC/NON AC) WITHOUT Batch.
+             Applies Storage (T), Best Fit (U: Rack for R or B), Pallet Required (V: ROUNDUP((S/U)*105%,0)).
+          2. SIT (Cols A:K): filter 'WH Stock Position' where Total stock in CSE (Col W) == 0
+             and (SIT in CSE (L) > 0 or SIT in KG (M) > 0), grouped WITHOUT Batch.
+             Applies Storage (I), Best Fit (J: Rack for R or B), Pallet Required (K: ROUNDUP((H/J)*105%,0)).
+          3. WH Summary (Rows 4..12 for 9 South DCs, Row 13 Totals / =SUM/9 Avg %):
+             Writes directly by DC Code (so stale PivotTable caches can never cause #N/A or 0%):
+               - D:F  Pallet Position (enforces IN88=2500/0, IN5S=4000/0)
+               - G:I  Req Pallet - Current Inventory (from Pallet Working)
+               - J:L  Req Pallet - For SIT Stocks (from SIT)
+               - M:O  Current Inventory (In Tons) = Total stock in KG (AA) / 1000
+               - P:R  Current Inventory (In Case) = Total stock in CSE (W)
+               - S:U  SIT Inventory (In Tons)     = SIT in KG (M) / 1000
+               - V:X  Current Utilization %       = IFERROR(G/D,0), IFERROR(H/E,0), IFERROR(I/F,0)
+               - Y:AA SIT Utilization %           = IFERROR(J/D,0), IFERROR(K/E,0), IFERROR(L/F,0)
+               - AB:AD Current + SIT Util %       = V+Y, W+Z, X+AA
+               - Row 13: SUM(4:12) for D:U, SUM(4:12)/9 for V:AD
         """
+        if end_row < 2:
+            self.log("WH Stock Position has no data rows; leaving Pallet Working, SIT & WH Summary untouched.", "WARN")
+            return
+
+        wsp_data = ws_wsp.Range(f"A2:AI{end_row}").Value
+        if not isinstance(wsp_data, tuple):
+            wsp_data = (wsp_data,)
+
+        pw_grp = {}
+        sit_grp = {}
+        depot_summary = {
+            d: {
+                "cse": {"REF": 0.0, "DRY": 0.0},
+                "sit_kg": {"REF": 0.0, "DRY": 0.0},
+                "tot_kg": {"REF": 0.0, "DRY": 0.0},
+            }
+            for d in TARGET_DEPOTS_9
+        }
+
+        for row in wsp_data:
+            dep_code = _norm_code(row[0]).upper()
+            if dep_code not in depot_summary:
+                continue
+            dep_desc = str(row[1] or "").strip()
+            mat_str = _norm_code(row[3])
+            mat_val = int(mat_str) if mat_str.isdigit() else mat_str
+            mat_desc = str(row[6] or "").strip()
+            link_str = _norm_code(row[8])
+            link_val = int(link_str) if link_str.isdigit() else link_str
+            ac_cat = _norm_ac_type(row[34])
+
+            sit_cse = _to_num(row[11])   # Col L
+            sit_kg = _to_num(row[12])    # Col M
+            tot_cse = _to_num(row[22])   # Col W
+            tot_kg = _to_num(row[26])    # Col AA
+
+            # Accumulate WH Summary metrics across all rows for this DC
+            depot_summary[dep_code]["cse"][ac_cat] += tot_cse
+            depot_summary[dep_code]["sit_kg"][ac_cat] += sit_kg
+            depot_summary[dep_code]["tot_kg"][ac_cat] += tot_kg
+
+            grp_key = (dep_code, dep_desc, mat_str, mat_desc, link_str, ac_cat)
+
+            # M12 Pallet Working rule: SIT in KG == 0 AND (Total CSE > 0 OR Total KG > 0)
+            if sit_kg == 0.0 and (tot_cse > 0.0 or tot_kg > 0.0):
+                if grp_key not in pw_grp:
+                    pw_grp[grp_key] = [dep_code, dep_desc, mat_val, mat_desc, link_val, ac_cat, 0.0, 0.0]
+                pw_grp[grp_key][6] += tot_kg
+                pw_grp[grp_key][7] += tot_cse
+
+            # M12 SIT rule: Total stock in CSE == 0 AND (SIT CSE > 0 OR SIT KG > 0)
+            if tot_cse == 0.0 and (sit_cse > 0.0 or sit_kg > 0.0):
+                if grp_key not in sit_grp:
+                    sit_grp[grp_key] = [dep_code, dep_desc, mat_val, mat_desc, link_val, ac_cat, 0.0, 0.0]
+                sit_grp[grp_key][6] += sit_kg
+                sit_grp[grp_key][7] += sit_cse
+
+        pw_rows = list(pw_grp.values())
+        sit_rows = list(sit_grp.values())
+
+        # --- 1. Write & Calculate 'Pallet Working' (Cols L:V, rows 2+) ---
         ws_pw = wb.Worksheets("Pallet Working")
-        try:
-            for pt in ws_pw.PivotTables():
-                pt.RefreshTable()
-        except Exception:
-            pass
-        piv_last = ws_pw.Cells(ws_pw.Rows.Count, 1).End(-4162).Row
-        pw_rows = []
-        last_dc, last_desc = "", ""
-        for r in range(2, piv_last + 1):
-            dc = str(ws_pw.Cells(r, 1).Value or "").strip()
-            if dc in SOUTH_WH_CODES:
-                last_dc = dc
-            elif dc.lower().startswith("grand total") or "total" in dc.lower():
-                continue
-            elif not dc:
-                dc = last_dc
-            desc = str(ws_pw.Cells(r, 2).Value or "").strip()
-            if desc:
-                last_desc = desc
-            else:
-                desc = last_desc
-            mat = _norm_code(ws_pw.Cells(r, 3).Value)
-            if not mat or not mat.isdigit():
-                continue
-            pw_rows.append([
-                dc, desc, int(mat), str(ws_pw.Cells(r, 4).Value or ""),
-                _norm_code(ws_pw.Cells(r, 5).Value), str(ws_pw.Cells(r, 6).Value or ""),
-                _to_num(ws_pw.Cells(r, 7).Value), _to_num(ws_pw.Cells(r, 8).Value)
-            ])
+        old_pw_last = ws_pw.Cells(ws_pw.Rows.Count, 12).End(-4162).Row
+        pw_end_row = 1 + len(pw_rows)
+        if old_pw_last > pw_end_row and old_pw_last >= 2:
+            ws_pw.Range(f"L{max(2, pw_end_row + 1)}:V{old_pw_last}").ClearContents()
+        elif old_pw_last >= 2 and not pw_rows:
+            ws_pw.Range(f"L2:V{old_pw_last}").ClearContents()
+
+        cur_pallet_accum = {d: {"REF": 0.0, "DRY": 0.0} for d in TARGET_DEPOTS_9}
         if pw_rows:
-            old_last = ws_pw.Cells(ws_pw.Rows.Count, 12).End(-4162).Row
-            if old_last >= 2:
-                ws_pw.Range(f"L2:V{old_last}").ClearContents()
-            end_r = 1 + len(pw_rows)
-            ws_pw.Range(f"L2:S{end_r}").Value = pw_rows
-            ws_pw.Range(f"T2:T{end_r}").Formula = "=VLOOKUP(CONCATENATE(L2,Q2),AH:AI,2,0)"
-            ws_pw.Range(f"U2:U{end_r}").Formula = '=IFERROR(IF($T2="R",VLOOKUP(N2,$Z:$AB,3,0),IF($T2="B",VLOOKUP(N2,$Z:$AB,3,0),0)),0)'
-            ws_pw.Range(f"V2:V{end_r}").Formula = "=IFERROR(ROUNDUP((S2/U2)*105%,0),0)"
+            ws_pw.Range(f"L2:S{pw_end_row}").Value = pw_rows
+            ws_pw.Range(f"T2:T{pw_end_row}").Formula = "=VLOOKUP(CONCATENATE(L2,Q2),AH:AI,2,0)"
+            ws_pw.Range(f"U2:U{pw_end_row}").Formula = '=IFERROR(IF($T2="R",VLOOKUP(N2,$Z:$AB,3,0),IF($T2="B",VLOOKUP(N2,$Z:$AB,3,0),0)),0)'
+            ws_pw.Range(f"V2:V{pw_end_row}").Formula = "=IFERROR(ROUNDUP((S2/U2)*105%,0),0)"
+            xl.Calculate()
+
+            pw_pal_vals = _as_col_2d(ws_pw.Range(f"V2:V{pw_end_row}").Value)
+            pw_dep_vals = _as_col_2d(ws_pw.Range(f"L2:L{pw_end_row}").Value)
+            pw_ac_vals = _as_col_2d(ws_pw.Range(f"Q2:Q{pw_end_row}").Value)
+            for idx in range(len(pw_rows)):
+                dc = _norm_code(pw_dep_vals[idx][0]).upper()
+                if dc not in cur_pallet_accum:
+                    continue
+                cat = _norm_ac_type(pw_ac_vals[idx][0])
+                p_raw = pw_pal_vals[idx][0]
+                p_val = 0.0 if _is_excel_err_or_blank(p_raw) else max(0.0, _to_num(p_raw))
+                cur_pallet_accum[dc][cat] += p_val
         self.results["pallet_rows"] = len(pw_rows)
 
-        # SIT sheet from WH Stock Position (SIT in CSE > 0)
-        ws_wsp = wb.Worksheets("WH Stock Position")
-        wsp_last = ws_wsp.Cells(ws_wsp.Rows.Count, 1).End(-4162).Row
-        sit_rows = []
-        if wsp_last >= 2:
-            wsp_data = ws_wsp.Range(f"A2:AI{wsp_last}").Value
-            sit_grp = {}
-            for row in wsp_data:
-                sit_cse = _to_num(row[11])
-                if sit_cse <= 0:
+        # --- 2. Write & Calculate 'SIT' (Cols A:K, rows 3+) ---
+        ws_sit = wb.Worksheets("SIT")
+        old_sit_last = ws_sit.Cells(ws_sit.Rows.Count, 1).End(-4162).Row
+        sit_end_row = 2 + len(sit_rows)
+        if old_sit_last > sit_end_row and old_sit_last >= 3:
+            ws_sit.Range(f"A{max(3, sit_end_row + 1)}:K{old_sit_last}").ClearContents()
+        elif old_sit_last >= 3 and not sit_rows:
+            ws_sit.Range(f"A3:K{old_sit_last}").ClearContents()
+
+        sit_pallet_accum = {d: {"REF": 0.0, "DRY": 0.0} for d in TARGET_DEPOTS_9}
+        if sit_rows:
+            ws_sit.Range(f"A3:H{sit_end_row}").Value = sit_rows
+            ws_sit.Range(f"I3:I{sit_end_row}").Formula = "=VLOOKUP(CONCATENATE(A3,F3),S:T,2,0)"
+            ws_sit.Range(f"J3:J{sit_end_row}").Formula = '=IFERROR(IF($I3="R",VLOOKUP(C3,$M:$O,3,0),IF($I3="B",VLOOKUP(C3,$M:$O,3,0),0)),0)'
+            ws_sit.Range(f"K3:K{sit_end_row}").Formula = "=IFERROR(ROUNDUP((H3/J3)*105%,0),0)"
+            xl.Calculate()
+
+            sit_pal_vals = _as_col_2d(ws_sit.Range(f"K3:K{sit_end_row}").Value)
+            sit_dep_vals = _as_col_2d(ws_sit.Range(f"A3:A{sit_end_row}").Value)
+            sit_ac_vals = _as_col_2d(ws_sit.Range(f"F3:F{sit_end_row}").Value)
+            for idx in range(len(sit_rows)):
+                dc = _norm_code(sit_dep_vals[idx][0]).upper()
+                if dc not in sit_pallet_accum:
                     continue
-                dc = _norm_code(row[0])
-                mat = _norm_code(row[3])
-                key = (dc, mat)
-                if key not in sit_grp:
-                    sit_grp[key] = [
-                        dc, str(row[1] or ""), int(mat) if mat.isdigit() else mat,
-                        str(row[6] or ""), _norm_code(row[8]), str(row[34] or "DRY"),
-                        0.0, 0.0
-                    ]
-                sit_grp[key][6] += _to_num(row[12])  # SIT in KG
-                sit_grp[key][7] += sit_cse            # SIT in CSE
-            sit_rows = list(sit_grp.values())
-            ws_sit = wb.Worksheets("SIT")
-            old_sit = ws_sit.Cells(ws_sit.Rows.Count, 1).End(-4162).Row
-            if old_sit >= 3:
-                ws_sit.Range(f"A3:K{old_sit}").ClearContents()
-            if sit_rows:
-                end_s = 2 + len(sit_rows)
-                ws_sit.Range(f"A3:H{end_s}").Value = sit_rows
-                ws_sit.Range(f"I3:I{end_s}").Formula = "=VLOOKUP(CONCATENATE(A3,F3),S:T,2,0)"
-                ws_sit.Range(f"J3:J{end_s}").Formula = '=IFERROR(IF($I3="R",VLOOKUP(C3,$M:$O,3,0),IF($I3="B",VLOOKUP(C3,$M:$O,3,0),0)),0)'
-                ws_sit.Range(f"K3:K{end_s}").Formula = "=IFERROR(ROUNDUP((H3/J3)*105%,0),0)"
+                cat = _norm_ac_type(sit_ac_vals[idx][0])
+                p_raw = sit_pal_vals[idx][0]
+                p_val = 0.0 if _is_excel_err_or_blank(p_raw) else max(0.0, _to_num(p_raw))
+                sit_pallet_accum[dc][cat] += p_val
         self.results["sit_rows"] = len(sit_rows)
-        self.log(f"Synced Pallet Working ({len(pw_rows):,} rows) & SIT ({len(sit_rows):,} rows).", "SUCCESS")
+
+        # --- 3. Populate 'WH Summary' directly by DC Code (Rows 4..12, Total/Avg Row 13) ---
+        ws_sum = wb.Worksheets("WH Summary")
+        updated_dcs = 0
+        for r in range(4, 13):
+            code_cell = _norm_code(ws_sum.Cells(r, 1).Value).upper()
+            if code_cell not in depot_summary:
+                continue
+            d_data = depot_summary[code_cell]
+            cp = cur_pallet_accum[code_cell]
+            sp = sit_pallet_accum[code_cell]
+
+            # External warehouse fixed pallet positions (M12 rule)
+            if code_cell in EXT_WH_PALLET_POSITIONS:
+                ws_sum.Cells(r, 4).Value = EXT_WH_PALLET_POSITIONS[code_cell]
+                ws_sum.Cells(r, 5).Value = 0
+            ws_sum.Cells(r, 6).Formula = f"=D{r}+E{r}"
+
+            # Req Pallet - Current Inventory (Cols G:I)
+            ws_sum.Cells(r, 7).Value = cp["REF"]
+            ws_sum.Cells(r, 8).Value = cp["DRY"]
+            ws_sum.Cells(r, 9).Formula = f"=+G{r}+H{r}"
+
+            # Req Pallet - For SIT Stocks (Cols J:L)
+            ws_sum.Cells(r, 10).Value = sp["REF"]
+            ws_sum.Cells(r, 11).Value = sp["DRY"]
+            ws_sum.Cells(r, 12).Formula = f"=+J{r}+K{r}"
+
+            # Current Inventory (In Tons) (Cols M:O) [Total stock in KG / 1000]
+            ws_sum.Cells(r, 13).Value = d_data["tot_kg"]["REF"] / 1000.0
+            ws_sum.Cells(r, 14).Value = d_data["tot_kg"]["DRY"] / 1000.0
+            ws_sum.Cells(r, 15).Formula = f"=+M{r}+N{r}"
+
+            # Current Inventory (In Case) (Cols P:R)
+            ws_sum.Cells(r, 16).Value = d_data["cse"]["REF"]
+            ws_sum.Cells(r, 17).Value = d_data["cse"]["DRY"]
+            ws_sum.Cells(r, 18).Formula = f"=SUM(P{r}:Q{r})"
+
+            # SIT Inventory (In Tons) (Cols S:U) [SIT in KG / 1000]
+            ws_sum.Cells(r, 19).Value = d_data["sit_kg"]["REF"] / 1000.0
+            ws_sum.Cells(r, 20).Value = d_data["sit_kg"]["DRY"] / 1000.0
+            ws_sum.Cells(r, 21).Formula = f"=+S{r}+T{r}"
+
+            # Utilization % formulas (Cols V:X Current, Y:AA SIT, AB:AD Combined)
+            ws_sum.Cells(r, 22).Formula = f"=IFERROR(+G{r}/D{r},0)"
+            ws_sum.Cells(r, 23).Formula = f"=IFERROR(+H{r}/E{r},0)"
+            ws_sum.Cells(r, 24).Formula = f"=IFERROR(+I{r}/F{r},0)"
+            ws_sum.Cells(r, 25).Formula = f"=IFERROR(+J{r}/D{r},0)"
+            ws_sum.Cells(r, 26).Formula = f"=IFERROR(+K{r}/E{r},0)"
+            ws_sum.Cells(r, 27).Formula = f"=IFERROR(+L{r}/F{r},0)"
+            ws_sum.Cells(r, 28).Formula = f"=+V{r}+Y{r}"
+            ws_sum.Cells(r, 29).Formula = f"=+W{r}+Z{r}"
+            ws_sum.Cells(r, 30).Formula = f"=+X{r}+AA{r}"
+            updated_dcs += 1
+
+        # Row 13 Totals (D:U) and 9-DC Simple Average % (V:AD) matching M12 script
+        for col_idx, col_ltr in [
+            (4, "D"), (5, "E"), (6, "F"),
+            (7, "G"), (8, "H"), (9, "I"),
+            (10, "J"), (11, "K"), (12, "L"),
+            (13, "M"), (14, "N"), (15, "O"),
+            (16, "P"), (17, "Q"), (18, "R"),
+            (19, "S"), (20, "T"), (21, "U"),
+        ]:
+            ws_sum.Cells(13, col_idx).Formula = f"=SUM({col_ltr}4:{col_ltr}12)"
+        for col_idx, col_ltr in [
+            (22, "V"), (23, "W"), (24, "X"),
+            (25, "Y"), (26, "Z"), (27, "AA"),
+            (28, "AB"), (29, "AC"), (30, "AD"),
+        ]:
+            ws_sum.Cells(13, col_idx).Formula = f"=SUM({col_ltr}4:{col_ltr}12)/9"
+
+        # Best-effort refresh of side pivot tables on WH Stock Position / Pallet Working / WH Summary
+        try:
+            new_src_wh = f"'WH Stock Position'!R1C1:R{end_row}C35"
+            for pt in ws_pw.PivotTables():
+                pt.SourceData = new_src_wh
+                pt.PivotCache().Refresh()
+        except Exception:
+            pass
+
         xl.Calculate()
+        self.log(f"Synced Pallet Working ({len(pw_rows):,} rows, SIT KG=0), SIT ({len(sit_rows):,} rows, CSE=0) & WH Summary ({updated_dcs} DCs, Row 13 SUM/9).", "SUCCESS")
 
     # -----------------------------------------------------------------------
     # STEP 4: SYNC DASHBOARD & SAVE STATUS TIMESTAMPS
@@ -1054,13 +1426,15 @@ class MondelezLivePipeline:
         try:
             self.log(f"=== STARTING {self.schedule.upper()} SCHEDULE ===")
             stock_path = None
-            if self.schedule == "morning":
+            if self.schedule == "morning" and (self.stock_file or not self.refresh_wh_from_sheet):
                 stock_path = self.fetch_all_india_stock_mail()
+            elif self.refresh_wh_from_sheet:
+                self.log("Mode '--refresh-wh-from-sheet': Using existing 'WH Stock Position' sheet (skipping Outlook & SAP).")
             else:
                 self.log(f"Schedule '{self.schedule}': Retaining Morning Stock & Warehouse Utilization.")
 
-            sales_path, eway_path = self.fetch_sap_sales_and_ewb()
-            if not self.simulate and not (stock_path or sales_path or eway_path):
+            sales_path, eway_path = (None, None) if self.refresh_wh_from_sheet else self.fetch_sap_sales_and_ewb()
+            if not self.simulate and not self.refresh_wh_from_sheet and not (stock_path or sales_path or eway_path):
                 self.log("No valid new dumps fetched; preserving previous workbook & dashboard snapshot.", "WARN")
                 self.save_status(attempt_status="SKIPPED_NO_DATA")
                 self.log(f"=== {self.schedule.upper()} SCHEDULE SKIPPED (PRIOR DATA RETAINED) | Summary: {json.dumps(self.results)} ===")
@@ -1105,13 +1479,21 @@ def run_verification():
                     wsp_cnt += 1
         checks.append(("WH Stock Position (South rows)", wsp_cnt > 0, f"{wsp_cnt} rows"))
 
-        # 3. WH Summary 7 South depots
-        wh_dcs = []
+        # 3. WH Summary 7 South depots + all 9 DCs Current Utilization % populated (no #N/A)
+        wh_dcs, wh_na_cells, wh_cur_util_nz = [], 0, 0
         with wb.get_sheet("WH Summary") as sh:
             for i, r in enumerate(sh.rows()):
-                if 3 <= i <= 12 and r[0].v and _norm_code(r[0].v) in SOUTH_7_CODES:
-                    wh_dcs.append(_norm_code(r[0].v))
+                if 3 <= i <= 11:
+                    dc_v = _norm_code(r[0].v) if r[0].v else ""
+                    if dc_v in SOUTH_7_CODES:
+                        wh_dcs.append(dc_v)
+                    for ci in (6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20):
+                        if ci < len(r) and _is_excel_err_or_blank(r[ci].v):
+                            wh_na_cells += 1
+                    if dc_v in SOUTH_WH_CODES and len(r) > 23 and _to_num(r[23].v) > 0:
+                        wh_cur_util_nz += 1
         checks.append(("WH Summary (7 South depots)", len(wh_dcs) == 7, f"Depots: {sorted(wh_dcs)}"))
+        checks.append(("WH Summary Util % (9 DCs, 0 #N/A)", wh_cur_util_nz == 9 and wh_na_cells == 0, f"{wh_cur_util_nz}/9 DCs populated | #N/A cells={wh_na_cells}"))
 
         # 4. Sales Base File & XLOOKUP (Cols W & X) + Exact Duplicate Check
         sbf_rows, disp_cnt, dates_seen, sbf_keys, sbf_dups = 0, 0, set(), set(), 0
@@ -1176,6 +1558,7 @@ if __name__ == "__main__":
     parser.add_argument("--sales-file", help="Path to local SAP Sales Dump file (.xls/.xlsx)")
     parser.add_argument("--eway-file", help="Path to local SAP EWB Dump file (.xls/.xlsx)")
     parser.add_argument("--replace-sales-base", action="store_true", help="Clear existing Sales Base File before loading sales dump")
+    parser.add_argument("--refresh-wh-from-sheet", action="store_true", help="Auto-resolve missing SKUs & rebuild Pallet Working, SIT, and WH Summary from existing WH Stock Position")
     parser.add_argument("--no-dialog", action="store_true", help="Suppress Tkinter popup (still prints & writes JSON alert)")
     parser.add_argument("--verify", action="store_true", help="Run PASS/FAIL verification on workbook & status")
     args = parser.parse_args()
@@ -1192,5 +1575,6 @@ if __name__ == "__main__":
         eway_file=args.eway_file,
         replace_sales_base=args.replace_sales_base,
         no_dialog=args.no_dialog,
+        refresh_wh_from_sheet=args.refresh_wh_from_sheet,
     )
     pipeline.run()
